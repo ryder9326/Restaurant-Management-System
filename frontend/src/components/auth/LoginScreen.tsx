@@ -10,7 +10,7 @@ import {
   UserCheck,
   UtensilsCrossed,
 } from 'lucide-react';
-import { LOGIN_HERO_IMAGE, MOCK_USERS } from '../../mocks';
+import { LOGIN_HERO_IMAGE } from '../../mocks';
 import { authService } from '../../services';
 import { LoginResponse, UserRole } from '../../types';
 import { ROLE_LABELS } from '../../utils';
@@ -293,7 +293,6 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
 
             <div className="grid grid-cols-1 gap-2.5">
               {DEMO_ROLES.map(({ role, summary, icon: RoleIcon }) => {
-                const demoUser = MOCK_USERS.find((u) => u.role === role);
                 const isLoadingRole = activeDemoRole === role;
 
                 return (
@@ -306,10 +305,9 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <UserAvatar
-                        name={demoUser?.fullName ?? ROLE_LABELS[role]}
-                        avatarUrl={demoUser?.avatarUrl}
-                        size="sm"
-                        decorative
+                          name={ROLE_LABELS[role]}
+                          size="sm"
+                          decorative
                       />
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 text-sm font-semibold text-[#1F1D1A] group-hover:text-[#9A3D18]">
@@ -319,9 +317,6 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
                             className="text-[#B8B0A4] font-normal"
                           >
                             ·
-                          </span>
-                          <span className="text-xs font-normal text-[#5E5850] truncate">
-                            {demoUser?.fullName}
                           </span>
                         </div>
                         <p className="text-xs text-[#6E675E] truncate">

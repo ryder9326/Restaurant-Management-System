@@ -7,9 +7,9 @@ import {
   getMenuItemsForRole,
 } from './rbac';
 
-test('MANAGER receives full 8-item navigation menu and defaults to dashboard', () => {
+test('MANAGER receives full 9-item navigation menu and defaults to dashboard', () => {
   const items = getMenuItemsForRole(UserRole.MANAGER);
-  assert.equal(items.length, 8);
+  assert.equal(items.length, 9);
   assert.equal(getDefaultPageForRole(UserRole.MANAGER), 'dashboard');
   assert.equal(canAccessPage(UserRole.MANAGER, 'employees'), true);
   assert.equal(canAccessPage(UserRole.MANAGER, 'kitchen'), true);

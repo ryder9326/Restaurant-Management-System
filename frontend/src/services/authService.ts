@@ -1,4 +1,3 @@
-import { MOCK_USERS } from '../mocks';
 import { ApiResponse, LoginRequest, LoginResponse, User, UserRole } from '../types';
 import {
   apiRequest,
@@ -85,7 +84,6 @@ function mapAuthDataToUser(data: {
   trangThaiLamViec?: string;
 }): User {
   const feRole = mapBackendRoleToUserRole(data.role, data.chucVu);
-  const demoMatch = MOCK_USERS.find((u) => u.role === feRole);
 
   return {
     id: parseMaNvToNumericId(data.maNV),
@@ -95,7 +93,7 @@ function mapAuthDataToUser(data: {
     phone: '',
     role: feRole,
     backendRole: data.role,
-    avatarUrl: demoMatch?.avatarUrl,
+    avatarUrl: undefined,
     active: data.trangThaiLamViec ? data.trangThaiLamViec !== 'NGHI_VIEC' : true,
     lastLoginAt: new Date().toISOString(),
   };
@@ -192,8 +190,4 @@ export async function getCurrentSession(): Promise<ApiResponse<LoginResponse | n
 export async function logout(): Promise<ApiResponse<null>> {
   clearAuthStorage();
   return createApiResponse(null, 'Đã đăng xuất khỏi hệ thống');
-}
-
-export function getDemoUserByRole(role: UserRole): User | undefined {
-  return MOCK_USERS.find((user) => user.role === role);
 }
