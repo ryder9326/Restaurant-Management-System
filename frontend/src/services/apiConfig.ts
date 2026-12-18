@@ -12,7 +12,7 @@ import { ApiResponse } from '../types';
  */
 export const API_BASE_URL =
   (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL) ||
-  'http://localhost:8080/api';
+  'http://localhost:8080/api/v1';
 
 let mockNetworkDelayMs = 150;
 

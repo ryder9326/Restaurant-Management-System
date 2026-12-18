@@ -47,6 +47,10 @@ const POS_CATEGORIES: { value: CategoryFilter; label: string }[] = [
     label: MENU_CATEGORY_LABELS[MenuCategory.MAIN_COURSE],
   },
   {
+    value: MenuCategory.SOUP_HOTPOT,
+    label: MENU_CATEGORY_LABELS[MenuCategory.SOUP_HOTPOT],
+  },
+  {
     value: MenuCategory.DRINK,
     label: MENU_CATEGORY_LABELS[MenuCategory.DRINK],
   },

@@ -66,8 +66,13 @@ public class NhanVienServiceImpl implements NhanVienService {
         if (nhanVienRepository.existsById(dto.getMaNV())) {
             throw new BusinessConflictException("Mã nhân viên '" + dto.getMaNV() + "' đã tồn tại");
         }
-        if (StringUtils.hasText(dto.getUsername()) && nhanVienRepository.existsByUsername(dto.getUsername())) {
-            throw new BusinessConflictException("Tên đăng nhập '" + dto.getUsername() + "' đã được sử dụng");
+        if (StringUtils.hasText(dto.getUsername())) {
+            if (nhanVienRepository.existsByUsername(dto.getUsername())) {
+                throw new BusinessConflictException("Tên đăng nhập '" + dto.getUsername() + "' đã được sử dụng");
+            }
+            if (!StringUtils.hasText(dto.getPassword())) {
+                throw new BusinessConflictException(ErrorCode.VALIDATION_ERROR, "Vui lòng nhập mật khẩu cho tài khoản đăng nhập");
+            }
         }
 
         NhanVien nhanVien = nhanVienMapper.toEntity(dto);

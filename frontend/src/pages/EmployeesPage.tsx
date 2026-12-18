@@ -304,27 +304,27 @@ export function EmployeesPage() {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-[#E6E2DC] bg-[#FAF9F7] text-xs font-semibold text-[#5E5850]">
-                  <th scope="col" className="px-5 py-3 whitespace-nowrap">
+                  <th scope="col" className="px-3.5 py-3 whitespace-nowrap">
                     Mã NV
                   </th>
-                  <th scope="col" className="px-5 py-3 whitespace-nowrap">
+                  <th scope="col" className="px-3.5 py-3 whitespace-nowrap">
                     Họ tên
                   </th>
-                  <th scope="col" className="px-5 py-3 whitespace-nowrap">
+                  <th scope="col" className="px-3.5 py-3 whitespace-nowrap">
                     Vai trò
                   </th>
-                  <th scope="col" className="px-5 py-3 whitespace-nowrap">
+                  <th scope="col" className="px-3.5 py-3 whitespace-nowrap">
                     Số điện thoại
                   </th>
-                  <th scope="col" className="px-5 py-3 whitespace-nowrap">
+                  <th scope="col" className="px-3.5 py-3 whitespace-nowrap">
                     Email
                   </th>
-                  <th scope="col" className="px-5 py-3 whitespace-nowrap">
-                    Trạng thái hoạt động
+                  <th scope="col" className="px-3.5 py-3 whitespace-nowrap">
+                    Trạng thái
                   </th>
                   <th
                     scope="col"
-                    className="px-5 py-3 text-right whitespace-nowrap"
+                    className="px-3.5 py-3 text-right whitespace-nowrap"
                   >
                     Thao tác
                   </th>
@@ -357,11 +357,11 @@ export function EmployeesPage() {
                       key={emp.id}
                       className="transition-colors hover:bg-[#FAF9F7]"
                     >
-                      <td className="px-5 py-3 font-mono text-xs font-semibold text-[#1F1D1A] whitespace-nowrap">
+                      <td className="px-3.5 py-3 font-mono text-xs font-semibold text-[#1F1D1A] whitespace-nowrap">
                         {emp.employeeCode}
                       </td>
-                      <td className="px-5 py-3">
-                        <div className="flex items-center gap-3 min-w-[180px]">
+                      <td className="px-3.5 py-3">
+                        <div className="flex items-center gap-2.5 min-w-[155px]">
                           <UserAvatar
                             name={emp.fullName}
                             avatarUrl={emp.avatarUrl}
@@ -378,23 +378,23 @@ export function EmployeesPage() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-5 py-3 whitespace-nowrap text-[#4A453E]">
+                      <td className="px-3.5 py-3 whitespace-nowrap text-[#4A453E]">
                         {ROLE_LABELS[emp.role]}
                       </td>
-                      <td className="px-5 py-3 tabular-nums text-[#4A453E] whitespace-nowrap">
+                      <td className="px-3.5 py-3 tabular-nums text-[#4A453E] whitespace-nowrap">
                         {emp.phone}
                       </td>
-                      <td className="px-5 py-3 text-[#5E5850] whitespace-nowrap">
+                      <td className="px-3.5 py-3 text-[#5E5850] truncate max-w-[180px]" title={emp.email}>
                         {emp.email}
                       </td>
-                      <td className="px-5 py-3 whitespace-nowrap">
+                      <td className="px-3.5 py-3 whitespace-nowrap">
                         <span
                           className={`font-medium ${STATUS_TEXT_COLOR[emp.status]}`}
                         >
                           {EMPLOYEE_STATUS_LABELS[emp.status]}
                         </span>
                       </td>
-                      <td className="px-5 py-3 text-right whitespace-nowrap">
+                      <td className="px-3.5 py-3 text-right whitespace-nowrap">
                         <div className="inline-flex items-center justify-end gap-1.5">
                           <button
                             type="button"

@@ -12,6 +12,8 @@ import {
   tableService,
 } from './index';
 import {
+  DiscountStatus,
+  DiscountType,
   EmployeeStatus,
   InvoiceStatus,
   MenuCategory,
@@ -71,6 +73,24 @@ test('tableService, menuService, orderService, and discountService return typed 
   const validGiam50k = await discountService.validateDiscountCode('GIAM50K', 350_000);
   assert.equal(validGiam50k.data.valid, true);
   assert.equal(validGiam50k.data.discountAmountVnd, 50_000);
+
+  const createdDiscount = await discountService.createDiscountCode({
+    code: 'TEST20K',
+    title: 'Giảm 20k test',
+    description: 'Đơn từ 100k',
+    type: DiscountType.FIXED_AMOUNT,
+    value: 20_000,
+    minOrderVnd: 100_000,
+    usageLimit: 50,
+    validFrom: '2026-01-01',
+    validTo: '2026-12-31',
+  });
+  assert.equal(createdDiscount.data.code, 'TEST20K');
+  const toggled = await discountService.updateDiscountStatus(
+    createdDiscount.data.id,
+    DiscountStatus.DISABLED
+  );
+  assert.equal(toggled.data.status, DiscountStatus.DISABLED);
 });
 
 test('employeeService supports full create, update, and delete lifecycle', async () => {

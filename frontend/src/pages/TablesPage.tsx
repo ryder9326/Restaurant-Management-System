@@ -24,12 +24,18 @@ import {
   TABLE_AREA_LABELS,
 } from '../utils';
 
-type AreaFilter = 'ALL' | TableArea.FLOOR_1 | TableArea.FLOOR_2 | TableArea.VIP_ROOM;
+type AreaFilter =
+  | 'ALL'
+  | TableArea.FLOOR_1
+  | TableArea.FLOOR_2
+  | TableArea.VIP_ROOM
+  | TableArea.OUTDOOR;
 
 const AREA_ORDER: TableArea[] = [
   TableArea.FLOOR_1,
   TableArea.FLOOR_2,
   TableArea.VIP_ROOM,
+  TableArea.OUTDOOR,
 ];
 
 const AREA_TABS: { value: AreaFilter; label: string }[] = [
@@ -37,6 +43,7 @@ const AREA_TABS: { value: AreaFilter; label: string }[] = [
   { value: TableArea.FLOOR_1, label: TABLE_AREA_LABELS[TableArea.FLOOR_1] },
   { value: TableArea.FLOOR_2, label: TABLE_AREA_LABELS[TableArea.FLOOR_2] },
   { value: TableArea.VIP_ROOM, label: TABLE_AREA_LABELS[TableArea.VIP_ROOM] },
+  { value: TableArea.OUTDOOR, label: TABLE_AREA_LABELS[TableArea.OUTDOOR] },
 ];
 
 const STATUS_SHORT_LABEL: Record<TableStatus, string> = {
@@ -446,6 +453,10 @@ export function TablesPage() {
                   className="h-36 rounded-xl border border-[#E6E2DC] bg-white animate-pulse"
                 />
               ))}
+            </div>
+          ) : visibleAreas.length === 0 ? (
+            <div className="rounded-xl border border-[#E6E2DC] bg-white p-10 text-center text-sm text-[#6E675E]">
+              Chưa có bàn ăn nào trong khu vực đang chọn.
             </div>
           ) : (
             visibleAreas.map((group) => (

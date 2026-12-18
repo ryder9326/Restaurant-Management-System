@@ -30,6 +30,7 @@ interface MenuItemFormModalProps {
 const PRIMARY_MENU_CATEGORIES: MenuCategory[] = [
   MenuCategory.APPETIZER,
   MenuCategory.MAIN_COURSE,
+  MenuCategory.SOUP_HOTPOT,
   MenuCategory.DRINK,
   MenuCategory.DESSERT,
 ];

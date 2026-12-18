@@ -206,4 +206,7 @@ INSERT INTO `thanhtoan` VALUES
 ('KH07','HD07','Chuyển khoản',20000.00,'Chưa thanh toán'),
 ('KH08','HD08','Tiền mặt',30000.00,'Chưa thanh toán');
 
+-- Mã hóa BCrypt cho mật khẩu mặc định '123456' để tương thích Spring Security
+UPDATE `nhanvien` SET `MatKhau` = '$2a$10$HTNQ1WEJD.Fpka6YmZ8E6.eCgbaLsB8uzkRNiArHsAuOJHBTsATmy' WHERE `MatKhau` = '123456';
+
 SET FOREIGN_KEY_CHECKS = 1;

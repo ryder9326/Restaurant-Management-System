@@ -20,6 +20,7 @@ export interface DateRangeWindow {
 
 const ORDERED_CATEGORIES: MenuCategory[] = [
   MenuCategory.MAIN_COURSE,
+  MenuCategory.SOUP_HOTPOT,
   MenuCategory.APPETIZER,
   MenuCategory.DRINK,
   MenuCategory.DESSERT,

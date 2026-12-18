@@ -5,6 +5,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 import restaurant.common.exception.BusinessConflictException;
 import restaurant.common.exception.ErrorCode;
 import restaurant.common.exception.ResourceNotFoundException;
@@ -76,6 +77,9 @@ public class MenuOrderServiceImpl implements MenuOrderService {
         existing.setTenMon(dto.getTenMon());
         existing.setMoTa(dto.getMoTa());
         existing.setGiaBan(dto.getGiaBan());
+        if (StringUtils.hasText(dto.getTrangThaiMon())) {
+            existing.setTrangThaiMon(dto.getTrangThaiMon().trim());
+        }
         if (dto.getMaNguyenLieuList() != null) {
             existing.setDanhSachNguyenLieu(resolveIngredients(dto.getMaNguyenLieuList()));
         }
@@ -110,6 +114,13 @@ public class MenuOrderServiceImpl implements MenuOrderService {
                 .orElseThrow(() -> new ResourceNotFoundException("KhachHang", "maKH", dto.getMaKH()));
         ThucDon thucDon = thucDonRepository.findById(dto.getMaMon())
                 .orElseThrow(() -> new ResourceNotFoundException("ThucDon", "maMon", dto.getMaMon()));
+
+        if (isDishUnavailable(thucDon.getTrangThaiMon())) {
+            throw new BusinessConflictException(
+                    ErrorCode.INSUFFICIENT_INGREDIENT_STOCK,
+                    "Món '" + thucDon.getTenMon() + "' hiện đang tạm hết hoặc ngừng phục vụ"
+            );
+        }
 
         BigDecimal requiredQuantity = BigDecimal.valueOf(dto.getSoLuong());
         LocalDate today = LocalDate.now();
@@ -214,21 +225,15 @@ public class MenuOrderServiceImpl implements MenuOrderService {
         return new HashSet<>(foundIngredients);
     }
 
-    private void validateDishIngredientsAvailability(ThucDon thucDon) {
-        for (NguyenLieu ingredient : thucDon.getDanhSachNguyenLieu()) {
-            if (ingredient.getLuongTon().compareTo(BigDecimal.ZERO) <= 0) {
-                throw new BusinessConflictException(
-                        ErrorCode.INSUFFICIENT_INGREDIENT_STOCK,
-                        "Món '" + thucDon.getTenMon() + "' tạm hết nguyên liệu: " + ingredient.getTenNguyenLieu()
-                );
-            }
-            if (ingredient.getHanSuDung() != null && ingredient.getHanSuDung().isBefore(LocalDate.now())) {
-                throw new BusinessConflictException(
-                        ErrorCode.INGREDIENT_EXPIRED,
-                        "Nguyên liệu '" + ingredient.getTenNguyenLieu() + "' của món đã quá hạn sử dụng"
-                );
-            }
+    private boolean isDishUnavailable(String trangThaiMon) {
+        if (!StringUtils.hasText(trangThaiMon)) {
+            return false;
         }
+        String normalized = trangThaiMon.trim().toLowerCase();
+        return normalized.contains("hết")
+                || normalized.contains("ngừng")
+                || normalized.equals("out_of_stock")
+                || normalized.equals("discontinued");
     }
 
 }
