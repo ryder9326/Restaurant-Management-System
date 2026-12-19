@@ -35,4 +35,9 @@ public class PageResponse<T> {
                 .last(page.isLast())
                 .build();
     }
+
+    public List<T> getContent() {
+        return content;
+    }
+
 }

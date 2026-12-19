@@ -1,9 +1,9 @@
 spring.application.name=restaurant-management
 
 # MySQL Configuration
-spring.datasource.url=jdbc:mysql://localhost:3306/quanlynhahang
-spring.datasource.username=root
-spring.datasource.password=YOUR_PASSWORD
+spring.datasource.url=jdbc:Mysql://localhost:3306/quanlynhahang
+spring.datasource.username=${DB_USERNAME}
+spring.datasource.password=${DB_PASSWORD}
 
 # JPA Configuration
 spring.jpa.hibernate.ddl-auto=validate

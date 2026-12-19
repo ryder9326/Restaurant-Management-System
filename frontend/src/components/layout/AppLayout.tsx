@@ -2,6 +2,7 @@ import { ReactNode, useState } from 'react';
 import { NavItemConfig, PageKey, User } from '../../types';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
+import { ChatbotWidget } from '../chatbot/ChatbotWidget';
 
 interface AppLayoutProps {
   user: User;
@@ -47,6 +48,8 @@ export function AppLayout({
           {children}
         </main>
       </div>
+
+      <ChatbotWidget />
     </div>
   );
 }
