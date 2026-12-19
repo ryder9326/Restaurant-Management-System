@@ -104,6 +104,7 @@ Dự án sử dụng các biến môi trường để quản lý thông tin bả
 | Biến môi trường | Mô tả |
 |---|---|
 | `JWT_SECRET` | Khóa bí mật dùng để tạo và xác thực JWT Token. |
+| `DB_USERNAME` | Tên người dùng MySQL (mặc định là `root`). |
 | `DB_PASSWORD` | Mật khẩu kết nối MySQL. |
 | `GEMINI_API_KEY` | API Key dùng để kết nối Google Gemini cho chức năng chatbot. |
 
@@ -115,7 +116,7 @@ Dự án sử dụng các biến môi trường để quản lý thông tin bả
 4. Thêm các biến môi trường sau:
 
 ```text
-JWT_SECRET=your_jwt_secret;DB_PASSWORD=your_database_password;GEMINI_API_KEY=your_gemini_api_key
+JWT_SECRET=your_base64_jwt_secret;DB_USERNAME=root;DB_PASSWORD=your_database_password;GEMINI_API_KEY=your_gemini_api_key
 ```
 
 Thay các giá trị mẫu bằng thông tin tương ứng trên máy cá nhân.

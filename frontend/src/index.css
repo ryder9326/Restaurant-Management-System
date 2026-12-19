@@ -72,3 +72,67 @@
     display: none !important;
   }
 }
+
+#invoice-print-root {
+  display: none;
+}
+
+@media print {
+  /* Khổ K80 hợp lệ cho Chromium. Nếu muốn xuất PDF khổ A4 dọc, đổi thành: size: A4 portrait; margin: 12mm; */
+  @page {
+    size: 80mm 297mm;
+    margin: 3mm;
+  }
+
+  html,
+  body {
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
+    visibility: visible !important;
+    background: #ffffff !important;
+    color: #1f1d1a !important;
+    color-scheme: light !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Ẩn toàn bộ app và các lớp modal khác */
+  body > *:not(#invoice-print-root) {
+    display: none !important;
+  }
+
+  #invoice-print-root,
+  #invoice-print-root * {
+    visibility: visible !important;
+    color: #1f1d1a !important;
+  }
+
+  #invoice-print-root {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+
+  #invoice-print-root .receipt-paper {
+    width: 100% !important;
+    max-width: 74mm !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+  }
+
+  #invoice-print-root tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

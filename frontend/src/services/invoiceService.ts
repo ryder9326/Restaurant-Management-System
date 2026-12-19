@@ -440,3 +440,32 @@ export async function payInvoice(
   cachedInvoices = cachedInvoices.map((inv) => (inv.id === id ? updated : inv));
   return createApiResponse(updated, 'Thanh toán hóa đơn thành công');
 }
+
+export interface BackendInvoiceDetailItem {
+  maMon: string;
+  tenMon: string;
+  donGia: number;
+  soLuong: number;
+  thanhTien: number;
+}
+
+export interface BackendInvoiceDetailResponse {
+  maHD: string;
+  tongTien: number;
+  danhSachMaDatBan?: string[];
+  danhSachMaGiamGia?: string[];
+  chiTietMonAn: BackendInvoiceDetailItem[];
+}
+
+/**
+ * GET /api/v1/billing/invoices/{maHD}
+ * Lấy đầy đủ chi tiết từng món của hóa đơn từ MySQL để in lại chính xác.
+ */
+export async function getInvoiceDetail(
+  maHD: string
+): Promise<ApiResponse<BackendInvoiceDetailResponse>> {
+  return apiRequest<BackendInvoiceDetailResponse>(
+    `/billing/invoices/${encodeURIComponent(maHD)}`,
+    { method: 'GET' }
+  );
+}
