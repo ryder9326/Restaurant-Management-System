@@ -214,7 +214,7 @@ export async function createEmployee(
     ngayBatDau: payload.hireDate || new Date().toISOString().slice(0, 10),
     trangThaiLamViec: mapFeStatusToBe(payload.status),
     username: maNV.toLowerCase(),
-    password: 'password123',
+    password: '123456',
   };
 
   const res = await apiRequest<BackendNhanVienResponse>('/hr/employees', {

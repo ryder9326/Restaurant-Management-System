@@ -45,6 +45,7 @@ interface RestaurantContextValue {
   selectedBillingTableId: number | null;
   setSelectedBillingTableId: (tableId: number | null) => void;
   refreshAll: () => Promise<void>;
+  refreshOrders: () => Promise<void>;
   refreshMenu: () => Promise<void>;
   updateTable: (
     tableId: number,
@@ -151,17 +152,34 @@ export function RestaurantProvider({
     }
 
     const coreResults = [tablesRes, menuRes, ordersRes];
-    if (coreResults.every((r) => r.status === 'rejected')) {
-      const firstReason = (coreResults[0] as PromiseRejectedResult).reason;
+    const failedCoreResult = coreResults.find(
+      (result): result is PromiseRejectedResult => result.status === 'rejected'
+    );
+    if (failedCoreResult) {
+      const firstReason = failedCoreResult.reason;
       setError(
         firstReason instanceof Error
           ? firstReason.message
-          : 'Không thể đồng bộ dữ liệu vận hành nhà hàng.'
+          : 'Không thể đồng bộ đầy đủ dữ liệu vận hành nhà hàng.'
       );
     }
 
     setLoading(false);
   }, [allowBilling]);
+
+  const refreshOrders = useCallback(async () => {
+    try {
+      const ordersRes = await orderService.getOrders();
+      setOrders(ordersRes.data);
+      setError(null);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Không thể đồng bộ hàng đợi gọi món.'
+      );
+    }
+  }, []);
 
   const refreshMenu = useCallback(async () => {
     try {
@@ -321,6 +339,7 @@ export function RestaurantProvider({
         selectedBillingTableId,
         setSelectedBillingTableId,
         refreshAll,
+        refreshOrders,
         refreshMenu,
         updateTable,
         submitOrder,
