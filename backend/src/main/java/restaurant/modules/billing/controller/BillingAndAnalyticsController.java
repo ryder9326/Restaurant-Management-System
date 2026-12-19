@@ -36,6 +36,14 @@ public class BillingAndAnalyticsController {
         return ResponseEntity.ok(ApiResponse.success(billingService.getActiveDiscounts()));
     }
 
+    @DeleteMapping("/discounts/{code}")
+    public ResponseEntity<ApiResponse<Void>> deleteDiscount(@PathVariable String code) {
+        billingService.deleteDiscount(code);
+        return ResponseEntity.ok(
+                ApiResponse.success(null, "Xóa mã giảm giá thành công")
+        );
+    }
+
     @PostMapping("/invoices")
     public ResponseEntity<ApiResponse<HoaDonResponseDTO>> createInvoice(
             @Valid @RequestBody HoaDonRequestDTO dto) {

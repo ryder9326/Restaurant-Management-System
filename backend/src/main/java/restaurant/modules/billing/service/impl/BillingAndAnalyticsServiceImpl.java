@@ -80,6 +80,23 @@ public class BillingAndAnalyticsServiceImpl implements BillingAndAnalyticsServic
                 .toList();
     }
 
+    @Override
+    @Transactional
+    public void deleteDiscount(String code) {
+        GiamGia discount = giamGiaRepository.findById(code)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("GiamGia", "maGiamGia", code));
+
+        if (!discount.getHoaDonApDung().isEmpty()
+                || !discount.getKhachHangSuDung().isEmpty()) {
+            throw new BusinessConflictException(
+                    "Không thể xóa mã giảm giá đã được sử dụng"
+            );
+        }
+
+        giamGiaRepository.delete(discount);
+    }
+
     /**
      * Lập hóa đơn mới ({@code HoaDon}) từ các đặt bàn và món ăn, kiểm tra điều kiện giá trị đơn tối thiểu
      * của các mã giảm giá trước khi khấu trừ.
@@ -331,26 +348,5 @@ public class BillingAndAnalyticsServiceImpl implements BillingAndAnalyticsServic
             throw new ResourceNotFoundException("Một hoặc nhiều mã đặt bàn không tồn tại trong hệ thống");
         }
         return new HashSet<>(reservations);
-    }
-
-    private Set<GiamGia> resolveAndValidateDiscounts(Set<String> discountIds) {
-        if (discountIds == null || discountIds.isEmpty()) {
-            return new HashSet<>();
-        }
-        List<GiamGia> discounts = giamGiaRepository.findAllById(discountIds);
-        if (discounts.size() != discountIds.size()) {
-            throw new ResourceNotFoundException("Một hoặc nhiều mã giảm giá không tồn tại");
-        }
-
-        LocalDateTime now = LocalDateTime.now();
-        for (GiamGia discount : discounts) {
-            if (discount.getThoiHan() != null && discount.getThoiHan().isBefore(now)) {
-                throw new BusinessConflictException(
-                        ErrorCode.EXPIRED_DISCOUNT_VOUCHER,
-                        "Mã giảm giá '" + discount.getMaGiamGia() + "' đã hết hạn sử dụng"
-                );
-            }
-        }
-        return new HashSet<>(discounts);
     }
 }

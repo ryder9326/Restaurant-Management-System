@@ -190,22 +190,6 @@ export async function apiRequest<T>(
   return createApiResponse(parsed as T);
 }
 
-// --- Giữ lại các hàm hỗ trợ Mock Data cho các module chưa ghép ---
-let mockNetworkDelayMs = 150;
-
-export function setMockNetworkDelay(ms: number): void {
-  mockNetworkDelayMs = Math.max(0, ms);
-}
-
-export async function simulateLatency(ms = mockNetworkDelayMs): Promise<void> {
-  if (ms <= 0) return;
-  await new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-export function cloneData<T>(payload: T): T {
-  return JSON.parse(JSON.stringify(payload)) as T;
-}
-
 export function createApiResponse<T>(data: T, message = 'Thành công'): ApiResponse<T> {
   return {
     success: true,

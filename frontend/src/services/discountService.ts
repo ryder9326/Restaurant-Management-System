@@ -129,6 +129,24 @@ export async function createDiscountCode(payload: {
 }
 
 /**
+ * DELETE /api/v1/billing/discounts/{code}
+ */
+export async function deleteDiscountCode(
+    code: string
+): Promise<ApiResponse<void>> {
+  const res = await apiRequest<void>(
+      `/billing/discounts/${encodeURIComponent(code)}`,
+      { method: 'DELETE' }
+  );
+
+  cachedDiscounts = cachedDiscounts.filter(
+      (discount) => discount.code !== code.trim().toUpperCase()
+  );
+
+  return res;
+}
+
+/**
  * Kiểm tra điều kiện áp dụng mã giảm giá theo danh sách mã thật từ MySQL.
  */
 export async function validateDiscountCode(

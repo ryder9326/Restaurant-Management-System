@@ -15,6 +15,8 @@ public interface BillingAndAnalyticsService {
 
     List<GiamGiaDTO> getActiveDiscounts();
 
+    void deleteDiscount(String code);
+
     HoaDonResponseDTO createInvoice(HoaDonRequestDTO dto);
 
     HoaDonResponseDTO getInvoiceDetail(String maHD);
