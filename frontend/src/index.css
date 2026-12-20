@@ -33,57 +33,22 @@
   font-variant-numeric: tabular-nums;
 }
 
-@media print {
-  body * {
-    visibility: hidden;
-  }
-
-  #printable-revenue-report,
-  #printable-revenue-report *,
-  #printable-thermal-receipt,
-  #printable-thermal-receipt * {
-    visibility: visible;
-  }
-
-  #printable-revenue-report {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    padding: 0;
-    margin: 0;
-    background: #ffffff;
-    color: #1f1d1a;
-  }
-
-  #printable-thermal-receipt {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 80mm;
-    padding: 4mm;
-    margin: 0;
-    background: #ffffff;
-    color: #000000;
-    border: none !important;
-    box-shadow: none !important;
-  }
-
-  .no-print {
-    display: none !important;
-  }
-}
-
-#invoice-print-root {
+#invoice-print-root,
+#report-print-root {
   display: none;
 }
 
-@media print {
-  /* Khổ K80 hợp lệ cho Chromium. Nếu muốn xuất PDF khổ A4 dọc, đổi thành: size: A4 portrait; margin: 12mm; */
-  @page {
-    size: 80mm 297mm;
-    margin: 3mm;
-  }
+@page receipt {
+  size: 80mm 297mm;
+  margin: 3mm;
+}
 
+@page report {
+  size: A4 portrait;
+  margin: 12mm;
+}
+
+@media print {
   html,
   body {
     margin: 0 !important;
@@ -98,19 +63,52 @@
     print-color-adjust: exact;
   }
 
-  /* Ẩn toàn bộ app và các lớp modal khác */
-  body > *:not(#invoice-print-root) {
+  .no-print {
     display: none !important;
   }
 
-  #invoice-print-root,
-  #invoice-print-root * {
+  /* Chế độ in báo cáo doanh thu khổ A4 */
+  body[data-print-mode='report'] > *:not(#report-print-root) {
+    display: none !important;
+  }
+
+  body[data-print-mode='report'] #report-print-root {
+    display: block !important;
+    page: report;
+    position: static !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+
+  body[data-print-mode='report'] #report-print-root,
+  body[data-print-mode='report'] #report-print-root * {
     visibility: visible !important;
     color: #1f1d1a !important;
   }
 
-  #invoice-print-root {
+  body[data-print-mode='report'] #report-print-root .report-paper {
+    width: 100% !important;
+    border: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+  }
+
+  body[data-print-mode='report'] #report-print-root tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* Chế độ in hóa đơn nhiệt khổ K80 (mặc định nếu không phải report) */
+  body:not([data-print-mode='report']) > *:not(#invoice-print-root) {
+    display: none !important;
+  }
+
+  body:not([data-print-mode='report']) #invoice-print-root {
     display: block !important;
+    page: receipt;
     position: static !important;
     width: 100% !important;
     height: auto !important;
@@ -120,7 +118,13 @@
     background: #ffffff !important;
   }
 
-  #invoice-print-root .receipt-paper {
+  body:not([data-print-mode='report']) #invoice-print-root,
+  body:not([data-print-mode='report']) #invoice-print-root * {
+    visibility: visible !important;
+    color: #1f1d1a !important;
+  }
+
+  body:not([data-print-mode='report']) #invoice-print-root .receipt-paper {
     width: 100% !important;
     max-width: 74mm !important;
     margin: 0 auto !important;
@@ -131,7 +135,7 @@
     box-shadow: none !important;
   }
 
-  #invoice-print-root tr {
+  body:not([data-print-mode='report']) #invoice-print-root tr {
     break-inside: avoid;
     page-break-inside: avoid;
   }

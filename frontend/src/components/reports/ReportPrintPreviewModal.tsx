@@ -1,4 +1,5 @@
 import { Printer, UtensilsCrossed } from 'lucide-react';
+import { createPortal } from 'react-dom';
 import { RevenueReport } from '../../types';
 import { formatFullDateVi, formatVnd, MENU_CATEGORY_LABELS } from '../../utils';
 import { Modal } from '../common/Modal';
@@ -14,43 +15,29 @@ export function ReportPrintPreviewModal({
   report,
   onClose,
 }: ReportPrintPreviewModalProps) {
-  if (!report) return null;
+  if (!report || !open) return null;
+  const activeReport = report;
 
   function handlePrintPdf() {
+    const prevTitle = document.title;
+    const prevMode = document.body.dataset.printMode;
+    document.body.dataset.printMode = 'report';
+    document.title = `BaoCaoDoanhThu_${activeReport.startDate}_den_${activeReport.endDate}`;
+
+    const restore = () => {
+      document.title = prevTitle;
+      if (prevMode === undefined) {
+        delete document.body.dataset.printMode;
+      } else {
+        document.body.dataset.printMode = prevMode;
+      }
+    };
+    window.addEventListener('afterprint', restore, { once: true });
     window.print();
   }
 
-  return (
-    <Modal
-      open={open}
-      title="Xem trước bản in báo cáo (PDF)"
-      subtitle="Kiểm tra nội dung báo cáo tài chính trước khi in hoặc lưu dưới dạng tệp PDF"
-      onClose={onClose}
-      maxWidthClass="max-w-4xl"
-      footer={
-        <>
-          <button
-            type="button"
-            onClick={onClose}
-            className="inline-flex h-10 items-center justify-center rounded-lg border border-[#DCD7CE] bg-white px-4 text-sm font-medium text-[#1F1D1A] transition-colors hover:bg-[#F2EFEA] focus-visible:outline-2 focus-visible:outline-[#C2572B] cursor-pointer whitespace-nowrap"
-          >
-            Đóng
-          </button>
-          <button
-            type="button"
-            onClick={handlePrintPdf}
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#C2572B] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#A5451E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C2572B] cursor-pointer whitespace-nowrap"
-          >
-            <Printer className="h-4 w-4" aria-hidden="true" />
-            <span>In / Lưu PDF</span>
-          </button>
-        </>
-      }
-    >
-      <div
-        id="printable-revenue-report"
-        className="space-y-6 rounded-lg border border-[#E6E2DC] bg-white p-6 sm:p-8 text-[#1F1D1A]"
-      >
+  const reportContent = (
+    <div className="report-paper space-y-6 rounded-lg border border-[#E6E2DC] bg-white p-6 sm:p-8 text-[#1F1D1A]">
         {/* Tiêu đề chứng từ in */}
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 pb-5 border-b border-[#E6E2DC]">
           <div className="flex items-center gap-3">
@@ -215,6 +202,44 @@ export function ReportPrintPreviewModal({
           </div>
         </div>
       </div>
-    </Modal>
+  );
+
+  return (
+    <>
+      <Modal
+        open={open}
+        title="Xem trước bản in báo cáo (PDF)"
+        subtitle="Kiểm tra nội dung báo cáo tài chính trước khi in hoặc lưu dưới dạng tệp PDF"
+        onClose={onClose}
+        maxWidthClass="max-w-4xl"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={onClose}
+              className="inline-flex h-10 items-center justify-center rounded-lg border border-[#DCD7CE] bg-white px-4 text-sm font-medium text-[#1F1D1A] transition-colors hover:bg-[#F2EFEA] focus-visible:outline-2 focus-visible:outline-[#C2572B] cursor-pointer whitespace-nowrap"
+            >
+              Đóng
+            </button>
+            <button
+              type="button"
+              onClick={handlePrintPdf}
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#C2572B] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#A5451E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C2572B] cursor-pointer whitespace-nowrap"
+            >
+              <Printer className="h-4 w-4" aria-hidden="true" />
+              <span>In / Lưu PDF</span>
+            </button>
+          </>
+        }
+      >
+        {reportContent}
+      </Modal>
+
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <div id="report-print-root">{reportContent}</div>,
+          document.body
+        )}
+    </>
   );
 }
