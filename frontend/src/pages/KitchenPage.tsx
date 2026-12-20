@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -27,7 +27,7 @@ export function KitchenPage() {
     menuItems,
     loading,
     error,
-    refreshAll,
+    refreshOrders,
     acceptKitchenOrder,
     updateOrderItemStatus,
     completeKitchenOrder,
@@ -43,6 +43,14 @@ export function KitchenPage() {
     type: 'success' | 'error';
     message: string;
   } | null>(null);
+
+  useEffect(() => {
+    const intervalId = window.setInterval(() => {
+      void refreshOrders();
+    }, 5000);
+
+    return () => window.clearInterval(intervalId);
+  }, [refreshOrders]);
 
   const menuMap = useMemo(() => {
     const map = new Map<number, MenuItem>();
@@ -214,7 +222,7 @@ export function KitchenPage() {
 
         <button
           type="button"
-          onClick={() => void refreshAll()}
+          onClick={() => void refreshOrders()}
           className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-[#DCD7CE] bg-white px-3.5 text-xs font-semibold text-[#1F1D1A] transition-colors hover:border-[#C2572B]/50 hover:bg-[#FDF5F1] hover:text-[#9A3D18] cursor-pointer whitespace-nowrap self-start sm:self-auto"
         >
           <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -292,7 +300,7 @@ export function KitchenPage() {
           <span>{error}</span>
           <button
             type="button"
-            onClick={() => void refreshAll()}
+            onClick={() => void refreshOrders()}
             className="text-xs font-semibold underline cursor-pointer"
           >
             Thử lại

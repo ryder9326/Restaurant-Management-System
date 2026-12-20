@@ -87,6 +87,23 @@ public class BillingAndAnalyticsServiceImpl implements BillingAndAnalyticsServic
                 .toList();
     }
 
+    @Override
+    @Transactional
+    public void deleteDiscount(String code) {
+        GiamGia discount = giamGiaRepository.findById(code)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("GiamGia", "maGiamGia", code));
+
+        if (!discount.getHoaDonApDung().isEmpty()
+                || !discount.getKhachHangSuDung().isEmpty()) {
+            throw new BusinessConflictException(
+                    "Không thể xóa mã giảm giá đã được sử dụng"
+            );
+        }
+
+        giamGiaRepository.delete(discount);
+    }
+
     /**
      * Lập hóa đơn mới ({@code HoaDon}) từ các đặt bàn và món ăn, kiểm tra điều kiện giá trị đơn tối thiểu
      * của các mã giảm giá trước khi khấu trừ.

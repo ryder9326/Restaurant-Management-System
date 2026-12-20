@@ -43,7 +43,7 @@ class EnumConvertersTest {
         assertThat(workStatusConv.convertToEntityAttribute("Nghỉ phép")).isEqualTo(TrangThaiLamViec.NGHI_PHEP);
 
         var shiftConv = new BuoiLamViecConverter();
-        assertThat(shiftConv.convertToDatabaseColumn(BuoiLamViec.CA_GAY)).isEqualTo("Cả Ngày");
+        assertThat(shiftConv.convertToDatabaseColumn(BuoiLamViec.CA_NGAY)).isEqualTo("Cả Ngày");
         assertThat(shiftConv.convertToEntityAttribute("Ca Sáng")).isEqualTo(BuoiLamViec.CA_SANG);
     }
 }

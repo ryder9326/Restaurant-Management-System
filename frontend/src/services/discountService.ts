@@ -1,4 +1,3 @@
-import { MOCK_DISCOUNT_CODES } from '../mocks';
 import {
   ApiResponse,
   DiscountCode,
@@ -6,127 +5,193 @@ import {
   DiscountType,
 } from '../types';
 import { DiscountValidationResult, evaluateDiscountCode } from '../utils';
-import { cloneData, createApiResponse, simulateLatency } from './apiConfig';
+import { apiRequest, createApiResponse } from './apiConfig';
 
-let discountStore: DiscountCode[] = cloneData(MOCK_DISCOUNT_CODES);
+interface BackendGiamGiaDTO {
+  maGiamGia: string;
+  giaTriUuDai: number;
+  dieuKienApDung?: string | null;
+  thoiHan: string;
+}
 
-export interface CreateDiscountRequest {
-  code: string;
-  title: string;
-  description: string;
-  type: DiscountType;
-  value: number;
-  minOrderVnd: number;
-  maxDiscountVnd?: number | null;
-  usageLimit: number;
-  validFrom: string;
-  validTo: string;
+const idToCodeMap = new Map<number, string>();
+const codeToIdMap = new Map<string, number>();
+let cachedDiscounts: DiscountCode[] = [];
+
+function getOrAssignDiscountId(code: string): number {
+  const existing = codeToIdMap.get(code);
+  if (existing !== undefined) return existing;
+
+  let hash = 7000;
+  for (let i = 0; i < code.length; i += 1) {
+    hash = (hash * 31 + code.charCodeAt(i)) % 100_000;
+  }
+  let candidate = hash || 7000;
+  while (idToCodeMap.has(candidate)) {
+    candidate += 1;
+  }
+
+  codeToIdMap.set(code, candidate);
+  idToCodeMap.set(candidate, code);
+  return candidate;
+}
+
+function parseMinOrderFromCondition(condition?: string | null): number {
+  if (!condition) return 0;
+  const match = condition.match(
+    /(?:hđ\s*từ|hóa\s*đơn\s*từ|đơn\s*từ|tối\s*thiểu)\s*([\d.,]+)\s*(triệu|tr|nghìn|ngàn|k|đ|vnd)?/i
+  );
+  if (match) {
+    const base = Number.parseFloat(match[1].replace(/\./g, '').replace(',', '.'));
+    if (Number.isNaN(base)) return 0;
+    const unit = (match[2] || '').toLowerCase();
+    if (unit === 'triệu' || unit === 'tr') return Math.round(base * 1_000_000);
+    if (unit === 'k' || unit === 'nghìn' || unit === 'ngàn') return Math.round(base * 1_000);
+    return Math.round(base);
+  }
+  const trimmed = condition.trim();
+  if (/^\d+$/.test(trimmed)) {
+    return Number.parseInt(trimmed, 10) || 0;
+  }
+  return 0;
+}
+
+function getTodayIso(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function mapBackendToDiscountCode(dto: BackendGiamGiaDTO): DiscountCode {
+  const amount = Math.round(Number(dto.giaTriUuDai) || 0);
+  const minOrderVnd = parseMinOrderFromCondition(dto.dieuKienApDung);
+  const validTo = (dto.thoiHan || '').slice(0, 10) || '2027-12-31';
+  const expired = new Date(dto.thoiHan).getTime() < Date.now();
+
+  return {
+    id: getOrAssignDiscountId(dto.maGiamGia),
+    code: dto.maGiamGia,
+    title: `Giảm ${amount.toLocaleString('vi-VN')} ₫`,
+    description:
+      dto.dieuKienApDung?.trim() ||
+      (minOrderVnd > 0
+        ? `Áp dụng cho hóa đơn từ ${minOrderVnd.toLocaleString('vi-VN')} ₫`
+        : 'Áp dụng cho mọi hóa đơn thanh toán'),
+    type: DiscountType.FIXED_AMOUNT,
+    value: amount,
+    minOrderVnd,
+    maxDiscountVnd: amount,
+    usageLimit: 1000,
+    usedCount: 0,
+    validFrom: '2025-01-01',
+    validTo,
+    status: expired ? DiscountStatus.EXPIRED : DiscountStatus.ACTIVE,
+  };
 }
 
 /**
- * GET /api/v1/billing/discounts/active (hoặc /discounts)
- * Thay thế khi nối Java Backend.
+ * GET /api/v1/billing/discounts/active
  */
 export async function getDiscountCodes(): Promise<ApiResponse<DiscountCode[]>> {
-  await simulateLatency();
-  return createApiResponse(cloneData(discountStore));
+  const res = await apiRequest<BackendGiamGiaDTO[]>('/billing/discounts/active', {
+    method: 'GET',
+  });
+
+  const mapped = (res.data || []).map(mapBackendToDiscountCode);
+  cachedDiscounts = mapped;
+
+  return {
+    ...res,
+    data: mapped,
+  };
 }
 
 /**
  * POST /api/v1/billing/discounts
- * Tạo mới mã giảm giá và kiểm tra trùng mã / thời hạn hiệu lực.
  */
-export async function createDiscountCode(
-  payload: CreateDiscountRequest
-): Promise<ApiResponse<DiscountCode>> {
-  await simulateLatency();
-  const normalizedCode = payload.code.trim().toUpperCase();
-  if (!normalizedCode) {
-    throw new Error('Vui lòng nhập mã ưu đãi.');
-  }
-  if (discountStore.some((item) => item.code.toUpperCase() === normalizedCode)) {
-    throw new Error(`Mã giảm giá ${normalizedCode} đã tồn tại trên hệ thống.`);
-  }
-  if (payload.value <= 0) {
-    throw new Error('Giá trị ưu đãi phải lớn hơn 0.');
-  }
-  if (
-    payload.type === DiscountType.PERCENTAGE &&
-    (payload.value < 1 || payload.value > 100)
-  ) {
-    throw new Error('Tỉ lệ giảm giá theo phần trăm hợp lệ từ 1% đến 100%.');
-  }
-  if (payload.validFrom > payload.validTo) {
-    throw new Error('Ngày bắt đầu không được lớn hơn ngày kết thúc.');
-  }
+export async function createDiscountCode(payload: {
+  code: string;
+  amountVnd: number;
+  condition?: string;
+  validToIso: string;
+}): Promise<ApiResponse<DiscountCode>> {
+  const thoiHan = payload.validToIso.includes('T')
+    ? payload.validToIso
+    : `${payload.validToIso}T23:59:59`;
 
-  const nextId = Math.max(300, ...discountStore.map((d) => d.id)) + 1;
-  const created: DiscountCode = {
-    id: nextId,
-    code: normalizedCode,
-    title: payload.title.trim(),
-    description: payload.description.trim(),
-    type: payload.type,
-    value: Math.round(payload.value),
-    minOrderVnd: Math.max(0, Math.round(payload.minOrderVnd)),
-    maxDiscountVnd:
-      payload.type === DiscountType.PERCENTAGE && payload.maxDiscountVnd
-        ? Math.round(payload.maxDiscountVnd)
-        : null,
-    usageLimit: Math.max(1, Math.round(payload.usageLimit)),
-    usedCount: 0,
-    validFrom: payload.validFrom,
-    validTo: payload.validTo,
-    status: DiscountStatus.ACTIVE,
+  const res = await apiRequest<BackendGiamGiaDTO>('/billing/discounts', {
+    method: 'POST',
+    body: {
+      maGiamGia: payload.code.trim().toUpperCase(),
+      giaTriUuDai: Math.round(payload.amountVnd),
+      dieuKienApDung: payload.condition?.trim() || '',
+      thoiHan,
+    },
+  });
+
+  const created = mapBackendToDiscountCode(res.data);
+  cachedDiscounts = [created, ...cachedDiscounts.filter((d) => d.code !== created.code)];
+
+  return {
+    ...res,
+    data: created,
   };
-
-  discountStore = [created, ...discountStore];
-  return createApiResponse(
-    cloneData(created),
-    `Đã tạo mã giảm giá ${created.code} thành công`
-  );
 }
 
 /**
- * PATCH /api/v1/billing/discounts/{id}/status
- * Bật / tạm ngưng hiệu lực mã giảm giá.
+ * DELETE /api/v1/billing/discounts/{code}
  */
-export async function updateDiscountStatus(
-  id: number,
-  status: DiscountStatus
-): Promise<ApiResponse<DiscountCode>> {
-  await simulateLatency();
-  const index = discountStore.findIndex((item) => item.id === id);
-  if (index === -1) {
-    throw new Error(`Không tìm thấy mã giảm giá mã #${id}.`);
-  }
-  discountStore[index] = { ...discountStore[index], status };
-  return createApiResponse(
-    cloneData(discountStore[index]),
-    'Đã cập nhật trạng thái mã giảm giá'
+export async function deleteDiscountCode(
+  code: string
+): Promise<ApiResponse<void>> {
+  const res = await apiRequest<void>(
+    `/billing/discounts/${encodeURIComponent(code)}`,
+    { method: 'DELETE' }
   );
+
+  cachedDiscounts = cachedDiscounts.filter(
+    (discount) => discount.code !== code.trim().toUpperCase()
+  );
+
+  return res;
 }
 
 /**
- * POST /api/discounts/validate
+ * Kiểm tra điều kiện áp dụng mã giảm giá theo danh sách mã thật từ MySQL.
  */
 export async function validateDiscountCode(
   code: string,
   subtotalVnd: number
 ): Promise<ApiResponse<DiscountValidationResult>> {
-  await simulateLatency();
+  if (cachedDiscounts.length === 0) {
+    try {
+      await getDiscountCodes();
+    } catch {
+      // Giữ mảng rỗng nếu không tải được
+    }
+  }
+
   const normalized = code.trim().toUpperCase();
-  const found = discountStore.find((item) => item.code.toUpperCase() === normalized);
+  const found = cachedDiscounts.find(
+    (item) => item.code.toUpperCase() === normalized
+  );
+
   if (!found) {
     return createApiResponse(
       {
         valid: false,
-        reason: 'Mã giảm giá không tồn tại trên hệ thống.',
+        reason: 'Mã giảm giá không tồn tại hoặc đã hết hạn sử dụng.',
         discountAmountVnd: 0,
       },
       'Mã không hợp lệ'
     );
   }
-  const result = evaluateDiscountCode(found, subtotalVnd);
-  return createApiResponse(result, result.valid ? 'Áp dụng mã thành công' : result.reason);
+
+  const result = evaluateDiscountCode(found, subtotalVnd, getTodayIso());
+  return createApiResponse(
+    result,
+    result.valid ? 'Áp dụng mã thành công' : result.reason
+  );
 }

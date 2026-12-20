@@ -200,13 +200,15 @@ class BackendSecurityAndControllerFlowTest {
                         .content(objectMapper.writeValueAsString(nlDto)))
                 .andExpect(status().isCreated());
 
-        // /reservations/** -> RECEPTIONIST/WAITER được phép (200), CASHIER bị chặn (403)
+        // /reservations/** -> RECEPTIONIST/WAITER/CASHIER được phép (200), INVENTORY_STAFF bị chặn (403) trên bookings
         when(reservationService.getAvailableTablesByArea(null))
                 .thenReturn(List.of(new BanAnDTO("BAN03", "Tầng 1", 4, TrangThaiBan.TRONG)));
         mockMvc.perform(get("/reservations/tables/available").header("Authorization", "Bearer " + receptionistToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data[0].maBan").value("BAN03"));
         mockMvc.perform(get("/reservations/tables/available").header("Authorization", "Bearer " + cashierToken))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/reservations/bookings/details").header("Authorization", "Bearer " + inventoryToken))
                 .andExpect(status().isForbidden());
 
         // /menu-orders/** -> WAITER/CASHIER được phép đặt món; INVENTORY_STAFF (gồm bếp trưởng/đầu bếp) được xem & cập nhật trạng thái món/thực đơn nhưng không tạo đơn gọi món

@@ -1,6 +1,7 @@
 package restaurant.modules.menuorder.service.impl;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -30,6 +31,7 @@ import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.Comparator;
 
 /**
  * Lớp triển khai toàn bộ nghiệp vụ của phân hệ Thực đơn & Gọi món.
@@ -62,6 +64,31 @@ public class MenuOrderServiceImpl implements MenuOrderService {
         Set<NguyenLieu> ingredients = resolveIngredients(dto.getMaNguyenLieuList());
         ThucDon saved = thucDonRepository.save(menuOrderMapper.toEntity(dto, ingredients));
         return menuOrderMapper.toDTO(saved);
+    }
+
+    @Override
+    @Transactional
+    public void deleteMenuItemPermanently(String maMon) {
+        ThucDon existing = thucDonRepository.findById(maMon)
+                .orElseThrow(() -> new ResourceNotFoundException("ThucDon", "maMon", maMon));
+
+        if (!"Ngừng bán".equalsIgnoreCase(existing.getTrangThaiMon())) {
+            throw new BusinessConflictException(
+                    "Chỉ có thể xóa vĩnh viễn món ăn đang nằm trong Thùng rác (Ngừng bán)."
+            );
+        }
+
+        try {
+            existing.getDanhSachNguyenLieu().clear();
+            thucDonRepository.saveAndFlush(existing);
+            thucDonRepository.delete(existing);
+            thucDonRepository.flush();
+        } catch (DataIntegrityViolationException ex) {
+            throw new BusinessConflictException(
+                    "Không thể xóa vĩnh viễn món '" + existing.getTenMon()
+                            + "' vì đã có trong lịch sử gọi món hoặc hóa đơn."
+            );
+        }
     }
 
     /**
@@ -212,6 +239,15 @@ public class MenuOrderServiceImpl implements MenuOrderService {
     @Transactional(readOnly = true)
     public List<CustomerDishOrderProjection> getCustomerOrdersByPhoneAndDate(String sdt, LocalDate date) {
         return datMonRepository.findCustomerOrdersByPhoneAndDate(sdt, date);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<DatMonResponseDTO> getAllDishOrders() {
+        return datMonRepository.findAll().stream()
+                .sorted(Comparator.comparing((DatMon dm) -> dm.getId().getThoiGianGoi()).reversed())
+                .map(menuOrderMapper::toDatMonResponseDTO)
+                .toList();
     }
 
     private Set<NguyenLieu> resolveIngredients(Set<String> ingredientIds) {

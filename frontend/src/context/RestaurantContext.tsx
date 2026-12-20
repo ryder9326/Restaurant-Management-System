@@ -29,7 +29,7 @@ import {
   UpdateTableDetailsRequest,
   User,
 } from '../types';
-import { DiscountValidationResult } from '../utils';
+import { canAccessBilling, DiscountValidationResult } from '../utils';
 
 interface RestaurantContextValue {
   currentUser: User;
@@ -45,6 +45,7 @@ interface RestaurantContextValue {
   selectedBillingTableId: number | null;
   setSelectedBillingTableId: (tableId: number | null) => void;
   refreshAll: () => Promise<void>;
+  refreshOrders: () => Promise<void>;
   refreshMenu: () => Promise<void>;
   updateTable: (
     tableId: number,
@@ -112,31 +113,71 @@ export function RestaurantProvider({
     number | null
   >(null);
 
+  const allowBilling = canAccessBilling(currentUser);
+
   const refreshAll = useCallback(async () => {
     setError(null);
-    try {
-      const [tablesRes, menuRes, ordersRes, invoicesRes, discountsRes] =
-        await Promise.all([
-          tableService.getTables(),
-          menuService.getMenuItems(),
-          orderService.getOrders(),
-          invoiceService.getInvoices(),
-          discountService.getDiscountCodes(),
-        ]);
 
-      setTables(tablesRes.data);
-      setMenuItems(menuRes.data);
+    const emptyRes = <T,>(data: T) =>
+      Promise.resolve({
+        success: true,
+        message: '',
+        data,
+        timestamp: new Date().toISOString(),
+      });
+
+    const [tablesRes, menuRes, ordersRes, invoicesRes, discountsRes] =
+      await Promise.allSettled([
+        tableService.getTables(),
+        menuService.getMenuItems(),
+        orderService.getOrders(),
+        allowBilling ? invoiceService.getInvoices() : emptyRes<Invoice[]>([]),
+        allowBilling
+          ? discountService.getDiscountCodes()
+          : emptyRes<DiscountCode[]>([]),
+      ]);
+
+    if (tablesRes.status === 'fulfilled') setTables(tablesRes.value.data);
+    if (menuRes.status === 'fulfilled') setMenuItems(menuRes.value.data);
+    if (ordersRes.status === 'fulfilled') setOrders(ordersRes.value.data);
+
+    if (allowBilling) {
+      if (invoicesRes.status === 'fulfilled') setInvoices(invoicesRes.value.data);
+      if (discountsRes.status === 'fulfilled') {
+        setDiscountCodes(discountsRes.value.data);
+      }
+    } else {
+      setInvoices([]);
+      setDiscountCodes([]);
+    }
+
+    const coreResults = [tablesRes, menuRes, ordersRes];
+    const failedCoreResult = coreResults.find(
+      (result): result is PromiseRejectedResult => result.status === 'rejected'
+    );
+    if (failedCoreResult) {
+      const firstReason = failedCoreResult.reason;
+      setError(
+        firstReason instanceof Error
+          ? firstReason.message
+          : 'Không thể đồng bộ đầy đủ dữ liệu vận hành nhà hàng.'
+      );
+    }
+
+    setLoading(false);
+  }, [allowBilling]);
+
+  const refreshOrders = useCallback(async () => {
+    try {
+      const ordersRes = await orderService.getOrders();
       setOrders(ordersRes.data);
-      setInvoices(invoicesRes.data);
-      setDiscountCodes(discountsRes.data);
+      setError(null);
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : 'Không thể đồng bộ dữ liệu vận hành nhà hàng.'
+          : 'Không thể đồng bộ hàng đợi gọi món.'
       );
-    } finally {
-      setLoading(false);
     }
   }, []);
 
@@ -150,8 +191,9 @@ export function RestaurantProvider({
   }, []);
 
   useEffect(() => {
+    setLoading(true);
     void refreshAll();
-  }, [refreshAll]);
+  }, [refreshAll, currentUser.id, currentUser.role, currentUser.backendRole]);
 
   const updateTable = useCallback(
     async (tableId: number, payload: UpdateTableDetailsRequest) => {
@@ -167,12 +209,12 @@ export function RestaurantProvider({
   const submitOrder = useCallback(async (payload: CreateOrderRequest) => {
     const res = await orderService.createOrder(payload);
     // Đồng bộ lại cả danh sách đơn hàng và sơ đồ bàn sau khi tạo/cập nhật phiếu
-    const [tablesRes, ordersRes] = await Promise.all([
+    const [tablesRes, ordersRes] = await Promise.allSettled([
       tableService.getTables(),
       orderService.getOrders(),
     ]);
-    setTables(tablesRes.data);
-    setOrders(ordersRes.data);
+    if (tablesRes.status === 'fulfilled') setTables(tablesRes.value.data);
+    if (ordersRes.status === 'fulfilled') setOrders(ordersRes.value.data);
     return { order: res.data, message: res.message };
   }, []);
 
@@ -244,19 +286,25 @@ export function RestaurantProvider({
     []
   );
 
-  const checkoutOrder = useCallback(async (payload: CheckoutInvoiceRequest) => {
-    const res = await invoiceService.checkoutOrder(payload);
-    // Đồng bộ lại bàn (tự động chuyển về AVAILABLE), đơn hàng (SERVED) và hóa đơn (PAID)
-    const [tablesRes, ordersRes, invoicesRes] = await Promise.all([
-      tableService.getTables(),
-      orderService.getOrders(),
-      invoiceService.getInvoices(),
-    ]);
-    setTables(tablesRes.data);
-    setOrders(ordersRes.data);
-    setInvoices(invoicesRes.data);
-    return { invoice: res.data, message: res.message };
-  }, []);
+  const checkoutOrder = useCallback(
+    async (payload: CheckoutInvoiceRequest) => {
+      if (!allowBilling) {
+        throw new Error('Tài khoản của bạn không có quyền thanh toán hóa đơn.');
+      }
+      const res = await invoiceService.checkoutOrder(payload);
+      // Đồng bộ lại bàn (tự động chuyển về AVAILABLE), đơn hàng (SERVED) và hóa đơn (PAID)
+      const [tablesRes, ordersRes, invoicesRes] = await Promise.allSettled([
+        tableService.getTables(),
+        orderService.getOrders(),
+        invoiceService.getInvoices(),
+      ]);
+      if (tablesRes.status === 'fulfilled') setTables(tablesRes.value.data);
+      if (ordersRes.status === 'fulfilled') setOrders(ordersRes.value.data);
+      if (invoicesRes.status === 'fulfilled') setInvoices(invoicesRes.value.data);
+      return { invoice: res.data, message: res.message };
+    },
+    [allowBilling]
+  );
 
   const goToPosForTable = useCallback(
     (tableId: number) => {
@@ -268,10 +316,11 @@ export function RestaurantProvider({
 
   const goToBillingForTable = useCallback(
     (tableId: number) => {
+      if (!allowBilling) return;
       setSelectedBillingTableId(tableId);
       onNavigate('invoices');
     },
-    [onNavigate]
+    [allowBilling, onNavigate]
   );
 
   return (
@@ -290,6 +339,7 @@ export function RestaurantProvider({
         selectedBillingTableId,
         setSelectedBillingTableId,
         refreshAll,
+        refreshOrders,
         refreshMenu,
         updateTable,
         submitOrder,

@@ -10,9 +10,9 @@ export enum UserRole {
 }
 
 export enum EmployeeStatus {
-  ACTIVE = 'ACTIVE',
-  ON_LEAVE = 'ON_LEAVE',
-  INACTIVE = 'INACTIVE',
+  ACTIVE = 'DANG_LAM_VIEC',
+  ON_LEAVE = 'NGHI_PHEP',
+  INACTIVE = 'DA_NGHI_VIEC',
 }
 
 export enum TableStatus {

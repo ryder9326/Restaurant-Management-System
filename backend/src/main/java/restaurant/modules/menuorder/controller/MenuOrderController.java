@@ -61,6 +61,11 @@ public class MenuOrderController {
         return ResponseEntity.ok(ApiResponse.success(menuOrderService.searchMenuItemsByName(keyword)));
     }
 
+    @GetMapping("/orders")
+    public ResponseEntity<ApiResponse<List<DatMonResponseDTO>>> getAllDishOrders() {
+        return ResponseEntity.ok(ApiResponse.success(menuOrderService.getAllDishOrders()));
+    }
+
     @PostMapping("/orders")
     public ResponseEntity<ApiResponse<DatMonResponseDTO>> placeDishOrder(
             @Valid @RequestBody DatMonRequestDTO dto) {
@@ -91,5 +96,11 @@ public class MenuOrderController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
         return ResponseEntity.ok(ApiResponse.success(
                 menuOrderService.getCustomerOrdersByPhoneAndDate(sdt, date)));
+    }
+
+    @DeleteMapping("/menu/{maMon}")
+    public ResponseEntity<ApiResponse<Void>> deleteMenuItemPermanently(@PathVariable String maMon) {
+        menuOrderService.deleteMenuItemPermanently(maMon);
+        return ResponseEntity.ok(ApiResponse.success(null, "Đã xóa vĩnh viễn món ăn khỏi hệ thống"));
     }
 }
