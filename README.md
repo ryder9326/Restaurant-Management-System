@@ -88,10 +88,17 @@ Trên **macOS / Linux**:
 ./dev.sh
 ```
 
-> **Chạy riêng giao diện Frontend (không cần MySQL / Backend)?**
+> **Chạy riêng giao diện Frontend?**
 > ```powershell
 > .\dev.ps1 -FrontendOnly   # hoặc ./dev.sh --frontend-only
 > ```
+
+### Dùng chung Database Online (đồng bộ giữa nhiều máy)
+Để mọi máy cùng kết nối vào **1 cơ sở dữ liệu MySQL Online duy nhất** (ví dụ **Aiven Free MySQL**, **TiDB Cloud Serverless**, **Railway**, **Google Cloud SQL**) và tự động đồng bộ giao diện:
+1. Copy `.env.online.example` thành `.env` ở thư mục gốc.
+2. Điền thông tin kết nối của Cloud MySQL vào `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` (Flyway sẽ tự động tạo đủ 24 bảng và dữ liệu mẫu ở lần chạy đầu tiên).
+3. Chạy `.\dev.ps1` (hoặc `./dev.sh`): script tự nhận diện `DB_URL` từ xa, **bỏ qua Docker MySQL cục bộ** và tự kích hoạt Spring profile `online` (tối ưu HikariCP keepalive/pool cho Cloud DB).
+4. Giao diện Frontend tự động đồng bộ ngầm mỗi **5 giây** (khi tab đang mở, cấu hình qua `VITE_SYNC_INTERVAL_MS`) và đồng bộ ngay lập tức khi quay lại tab hoặc nhấn nút trạng thái **Đồng bộ** trên thanh `TopBar`.
 
 ---
 
@@ -141,7 +148,7 @@ npm run build
 
 ---
 
-## 6. Ghi chú kiến trúc hiện tại
-* Tầng `frontend/src/services/*` hiện đang sử dụng **mock service trong bộ nhớ** (`src/mocks/*`) để có thể chạy và trình diễn toàn bộ luồng UI ngay lập tức mà không phụ thuộc vào kết nối DB.
-* Khi chuyển sang gọi API Backend thật tại `VITE_API_BASE_URL=http://localhost:8080/api/v1`, cần viết adapter chuyển đổi tại `frontend/src/services/*` để khớp hợp đồng DTO và mã phản hồi (`ApiResponse.code`) của Spring Boot.
+## 6. Ghi chú kiến trúc & Tích hợp
+* Tầng `frontend/src/services/*` kết nối trực tiếp tới Backend REST API tại `VITE_API_BASE_URL` (mặc định `http://localhost:8080/api/v1`) kèm JWT Bearer Token và hỗ trợ đồng bộ dữ liệu trực tiếp giữa nhiều máy qua `RestaurantContext` + `TopBar`.
+* Backend hỗ trợ profile `online` (`application-online.properties`) tối ưu cho Cloud MySQL (SSL, HikariCP `keepalive-time`, giới hạn pool phù hợp free-tier) và tích hợp trợ lý AI Gemini (`GEMINI_API_KEY`).
 * Chi tiết thêm về quy ước phát triển Backend xem tại [backend/README.md](backend/README.md) và Frontend tại [frontend/README.md](frontend/README.md).

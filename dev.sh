@@ -16,13 +16,17 @@ if [ "${1:-}" = "--frontend-only" ]; then
   exec npm --prefix frontend run dev
 fi
 
-if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+SPRING_PROFILES="dev"
+if [ -n "${DB_URL:-}" ] && [[ "${DB_URL}" != *"localhost"* ]] && [[ "${DB_URL}" != *"127.0.0.1"* ]]; then
+  SPRING_PROFILES="dev,online"
+  echo "[1/3] Phat hien DB_URL tu xa -> ket noi truc tiep Online DB (bo qua Docker MySQL)..."
+elif command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
   echo "[1/3] Dang khoi dong MySQL (Docker)..."
   docker compose up -d mysql
 fi
 
-echo "[2/3] Dang khoi dong Backend Spring Boot (http://localhost:8080/api/v1)..."
-(cd backend && ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev) &
+echo "[2/3] Dang khoi dong Backend Spring Boot (profiles=${SPRING_PROFILES}, http://localhost:8080/api/v1)..."
+(cd backend && ./mvnw spring-boot:run -Dspring-boot.run.profiles="${SPRING_PROFILES}") &
 BACKEND_PID=$!
 
 cleanup() {

@@ -23,8 +23,17 @@ if ($FrontendOnly) {
     exit $LASTEXITCODE
 }
 
-# Bat MySQL bang Docker neu Docker dang chay
-if (Get-Command "docker" -ErrorAction SilentlyContinue) {
+# Phat hien DB online (khong phai localhost/127.0.0.1) de bo qua Docker MySQL va bat profile online
+$dbUrl = $env:DB_URL
+$isOnlineDb = $false
+if ($dbUrl -and ($dbUrl -notmatch "localhost") -and ($dbUrl -notmatch "127\.0\.0\.1")) {
+    $isOnlineDb = $true
+}
+
+if ($isOnlineDb) {
+    Write-Host "[1/3] Phat hien DB_URL tu xa -> ket noi truc tiep Online DB (bo qua Docker MySQL)..." -ForegroundColor Cyan
+}
+elseif (Get-Command "docker" -ErrorAction SilentlyContinue) {
     docker info *> $null
     if ($LASTEXITCODE -eq 0) {
         Write-Host "[1/3] Dang khoi dong MySQL (Docker)..." -ForegroundColor Yellow
@@ -32,9 +41,10 @@ if (Get-Command "docker" -ErrorAction SilentlyContinue) {
     }
 }
 
-Write-Host "[2/3] Dang khoi dong Backend Spring Boot (http://localhost:8080/api/v1)..." -ForegroundColor Yellow
+$springProfiles = if ($isOnlineDb) { "dev,online" } else { "dev" }
+Write-Host "[2/3] Dang khoi dong Backend Spring Boot (profiles=$springProfiles, http://localhost:8080/api/v1)..." -ForegroundColor Yellow
 $backendJob = Start-Process -FilePath "cmd.exe" `
-    -ArgumentList "/c", "cd /d `"$RootDir\backend`" && mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=dev" `
+    -ArgumentList "/c", "cd /d `"$RootDir\backend`" && mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=$springProfiles" `
     -PassThru -NoNewWindow
 
 try {

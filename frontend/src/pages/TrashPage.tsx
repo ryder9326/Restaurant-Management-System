@@ -47,8 +47,10 @@ export function TrashPage() {
     message: string;
   } | null>(null);
 
-  const loadTrashData = useCallback(async () => {
-    setLoading(true);
+  const loadTrashData = useCallback(async (silent = false) => {
+    if (!silent) {
+      setLoading(true);
+    }
     const [menuRes, empRes] = await Promise.allSettled([
       menuService.getMenuItems(),
       employeeService.getEmployees(),
@@ -70,18 +72,41 @@ export function TrashPage() {
       );
     }
 
-    if (menuRes.status === 'rejected' && empRes.status === 'rejected') {
+    if (!silent && menuRes.status === 'rejected' && empRes.status === 'rejected') {
       setFeedback({
         type: 'error',
         message: 'Không thể tải dữ liệu Thùng rác từ máy chủ.',
       });
     }
 
-    setLoading(false);
+    if (!silent) {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => {
     void loadTrashData();
+
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void loadTrashData(true);
+      }
+    }, 5000);
+
+    const handleFocusOrVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void loadTrashData(true);
+      }
+    };
+
+    window.addEventListener('focus', handleFocusOrVisible);
+    document.addEventListener('visibilitychange', handleFocusOrVisible);
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', handleFocusOrVisible);
+      document.removeEventListener('visibilitychange', handleFocusOrVisible);
+    };
   }, [loadTrashData]);
 
   const filteredMenu = useMemo(() => {

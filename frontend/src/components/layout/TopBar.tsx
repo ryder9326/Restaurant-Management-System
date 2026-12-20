@@ -1,4 +1,5 @@
-import { ChevronRight, Menu } from 'lucide-react';
+import { ChevronRight, Menu, RefreshCw } from 'lucide-react';
+import { useOptionalRestaurant } from '../../context/RestaurantContext';
 import { NavItemConfig, User } from '../../types';
 import { ROLE_LABELS } from '../../utils';
 import { UserAvatar } from '../common/UserAvatar';
@@ -14,6 +15,16 @@ export function TopBar({
   activeNavItem,
   onOpenMobileMenu,
 }: TopBarProps) {
+  const restaurant = useOptionalRestaurant();
+
+  const formattedSyncTime = restaurant?.lastSyncedAt
+    ? restaurant.lastSyncedAt.toLocaleTimeString('vi-VN', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      })
+    : null;
+
   return (
     <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-[#E6E2DC] bg-white px-4 sm:px-6 lg:px-8">
       {/* Vùng trái: Nút mở menu di động + Breadcrumb theo ngữ cảnh */}
@@ -44,8 +55,40 @@ export function TopBar({
         </nav>
       </div>
 
-      {/* Vùng phải: Hiển thị tên & vai trò người dùng ở góc trên */}
+      {/* Vùng phải: Trạng thái đồng bộ trực tiếp + Tên & vai trò người dùng */}
       <div className="flex items-center gap-3 shrink-0">
+        {restaurant && (
+          <button
+            type="button"
+            onClick={() => void restaurant.refreshAll()}
+            disabled={restaurant.syncing}
+            title="Nhấn để đồng bộ dữ liệu trực tiếp từ máy chủ"
+            className="hidden sm:inline-flex items-center gap-2 rounded-full border border-[#E6E2DC] bg-[#FAF9F7] px-3 py-1.5 text-xs font-medium text-[#4A453E] hover:bg-[#F2EFEA] hover:text-[#1F1D1A] transition-colors cursor-pointer disabled:opacity-70"
+          >
+            <span
+              className={`h-2 w-2 rounded-full ${
+                restaurant.error
+                  ? 'bg-[#DC2626]'
+                  : 'bg-[#16A34A] animate-pulse'
+              }`}
+              aria-hidden="true"
+            />
+            <span className="whitespace-nowrap">
+              {restaurant.syncing
+                ? 'Đang đồng bộ...'
+                : formattedSyncTime
+                  ? `Đồng bộ · ${formattedSyncTime}`
+                  : 'Đồng bộ trực tiếp'}
+            </span>
+            <RefreshCw
+              className={`h-3.5 w-3.5 text-[#6E675E] ${
+                restaurant.syncing ? 'animate-spin' : ''
+              }`}
+              aria-hidden="true"
+            />
+          </button>
+        )}
+
         <div className="text-right min-w-0">
           <p className="text-sm font-semibold text-[#1F1D1A] leading-tight truncate max-w-[160px] sm:max-w-none">
             {user.fullName}

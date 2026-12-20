@@ -50,7 +50,7 @@ export function EmployeesPage() {
     loading,
     error,
     reload,
-  } = useAsyncData<Employee[]>(fetchEmployees, []);
+  } = useAsyncData<Employee[]>(fetchEmployees, [], 5000);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState<RoleFilter>('ALL');
