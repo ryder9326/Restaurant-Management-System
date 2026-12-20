@@ -585,9 +585,6 @@ export function MenuPage() {
           <span className="tabular-nums">
             Hiển thị {filteredItems.length} / {items.length} món ăn
           </span>
-          <span className="font-mono hidden sm:inline">
-            GET / POST / PUT / PATCH / DELETE /api/menu-items
-          </span>
         </div>
       </section>
 

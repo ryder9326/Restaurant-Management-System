@@ -222,9 +222,6 @@ export function IngredientStatusSidebar({
         )}
       </div>
 
-      <div className="border-t border-[#E6E2DC] bg-[#FAF9F7] px-4 py-2.5 text-[11px] font-mono text-[#6E675E]">
-        PATCH /api/menu-items/{'{id}'}/status
-      </div>
     </aside>
   );
 }

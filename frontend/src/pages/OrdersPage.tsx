@@ -654,7 +654,7 @@ export function OrdersPage() {
                 <span className="text-[#6E675E]">
                   {existingTableOrder
                     ? `Bổ sung vào ${existingTableOrder.orderCode}`
-                    : 'Tạo phiếu mới (PENDING)'}
+                    : 'Tạo phiếu mới'}
                 </span>
               </div>
             ) : (
@@ -811,10 +811,6 @@ export function OrdersPage() {
                 {submitting ? 'Đang gửi phiếu...' : 'Gửi phiếu xuống bếp'}
               </span>
             </button>
-
-            <p className="text-[11px] font-mono text-[#6E675E] text-center">
-              POST /api/orders · Trạng thái khởi tạo: PENDING
-            </p>
           </div>
         </aside>
       </div>

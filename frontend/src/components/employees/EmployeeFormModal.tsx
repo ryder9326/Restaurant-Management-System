@@ -136,8 +136,8 @@ export function EmployeeFormModal({
       title={editingEmployee ? 'Cập nhật nhân viên' : 'Thêm nhân viên mới'}
       subtitle={
         editingEmployee
-          ? `Chỉnh sửa hồ sơ nhân sự ${editingEmployee.employeeCode} (PUT /api/employees/${editingEmployee.id})`
-          : 'Nhập đầy đủ thông tin nhân sự để tạo hồ sơ mới (POST /api/employees)'
+          ? `Chỉnh sửa hồ sơ nhân sự ${editingEmployee.employeeCode}`
+          : 'Nhập đầy đủ thông tin nhân sự để tạo hồ sơ mới'
       }
       onClose={submitting ? () => undefined : onClose}
       maxWidthClass="max-w-2xl"
@@ -254,7 +254,7 @@ export function EmployeeFormModal({
             >
               {Object.values(UserRole).map((role) => (
                 <option key={role} value={role}>
-                  {ROLE_LABELS[role]} ({role})
+                  {ROLE_LABELS[role]}
                 </option>
               ))}
             </select>
@@ -370,7 +370,7 @@ export function EmployeeFormModal({
             >
               {Object.values(EmployeeStatus).map((status) => (
                 <option key={status} value={status}>
-                  {EMPLOYEE_STATUS_LABELS[status]} ({status})
+                  {EMPLOYEE_STATUS_LABELS[status]}
                 </option>
               ))}
             </select>

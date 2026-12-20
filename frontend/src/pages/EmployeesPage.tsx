@@ -429,9 +429,6 @@ export function EmployeesPage() {
           <span className="tabular-nums">
             Hiển thị {filteredEmployees.length} / {employees.length} nhân viên
           </span>
-          <span className="font-mono hidden sm:inline">
-            GET / POST / PUT / DELETE /api/employees
-          </span>
         </div>
       </section>
 

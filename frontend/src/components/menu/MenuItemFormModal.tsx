@@ -141,8 +141,8 @@ export function MenuItemFormModal({
       title={editingItem ? 'Cập nhật thông tin món ăn' : 'Thêm món ăn mới'}
       subtitle={
         editingItem
-          ? `Chỉnh sửa món ${editingItem.sku} (PUT /api/menu-items/${editingItem.id})`
-          : 'Khai báo thông tin món ăn mới vào thực đơn (POST /api/menu-items)'
+          ? `Chỉnh sửa thông tin món ${editingItem.sku}`
+          : 'Nhập thông tin món ăn mới để đưa vào thực đơn phục vụ'
       }
       onClose={submitting ? () => undefined : onClose}
       maxWidthClass="max-w-2xl"
@@ -284,7 +284,7 @@ export function MenuItemFormModal({
             >
               {SELECTABLE_STATUSES.map((status) => (
                 <option key={status} value={status}>
-                  {MENU_STATUS_LABELS[status]} ({status})
+                  {MENU_STATUS_LABELS[status]}
                 </option>
               ))}
             </select>
