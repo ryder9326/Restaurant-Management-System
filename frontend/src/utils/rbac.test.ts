@@ -7,11 +7,12 @@ import {
   getMenuItemsForRole,
 } from './rbac';
 
-test('MANAGER receives full 9-item navigation menu and defaults to dashboard', () => {
+test('MANAGER receives full 10-item navigation menu and defaults to dashboard', () => {
   const items = getMenuItemsForRole(UserRole.MANAGER);
-  assert.equal(items.length, 9);
+  assert.equal(items.length, 10);
   assert.equal(getDefaultPageForRole(UserRole.MANAGER), 'dashboard');
   assert.equal(canAccessPage(UserRole.MANAGER, 'employees'), true);
+  assert.equal(canAccessPage(UserRole.MANAGER, 'inventory'), true);
   assert.equal(canAccessPage(UserRole.MANAGER, 'kitchen'), true);
 });
 
@@ -25,10 +26,10 @@ test('STAFF receives 5 operational/billing items and cannot access manager or ki
   assert.equal(canAccessPage(UserRole.STAFF, 'kitchen'), false);
 });
 
-test('CHEF receives only kitchen and menu items and defaults to kitchen', () => {
+test('CHEF receives kitchen, menu, and inventory items and defaults to kitchen', () => {
   const items = getMenuItemsForRole(UserRole.CHEF);
   const keys = items.map((item) => item.key);
-  assert.deepEqual(keys, ['kitchen', 'menu']);
+  assert.deepEqual(keys, ['kitchen', 'menu', 'inventory']);
   assert.equal(getDefaultPageForRole(UserRole.CHEF), 'kitchen');
   assert.equal(canAccessPage(UserRole.CHEF, 'invoices'), false);
   assert.equal(canAccessPage(UserRole.CHEF, 'tables'), false);

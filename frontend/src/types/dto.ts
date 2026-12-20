@@ -63,6 +63,7 @@ export interface MenuItem {
   status: MenuItemStatus;
   featured: boolean;
   imageUrl?: string;
+  ingredientIds?: string[];
 }
 
 /**
@@ -255,6 +256,28 @@ export interface UpsertMenuItemRequest {
   preparationMinutes: number;
   status: MenuItemStatus;
   imageUrl?: string;
+  ingredientIds?: string[];
+}
+
+export interface Ingredient {
+  code: string;
+  name: string;
+  unit: string;
+  stockQuantity: number;
+  expiryDate: string | null;
+  managerCode?: string | null;
+  managerName?: string | null;
+  suppliers: string[];
+}
+
+export interface UpsertIngredientRequest {
+  code: string;
+  name: string;
+  unit: string;
+  stockQuantity: number;
+  expiryDate: string;
+  managerCode?: string;
+  suppliers?: string[];
 }
 
 /**

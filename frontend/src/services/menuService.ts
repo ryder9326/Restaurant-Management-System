@@ -175,6 +175,7 @@ function mapBackendToMenuItem(dto: BackendThucDonDTO): MenuItem {
     status: mapBeStatusToFe(dto.trangThaiMon),
     featured: meta?.featured ?? false,
     imageUrl: meta?.imageUrl,
+    ingredientIds: Array.isArray(dto.maNguyenLieuList) ? dto.maNguyenLieuList : [],
   };
 }
 
@@ -226,7 +227,7 @@ export async function createMenuItem(
     moTa: payload.description.trim(),
     giaBan: Math.round(payload.priceVnd),
     trangThaiMon: mapFeStatusToBe(payload.status),
-    maNguyenLieuList: [],
+    maNguyenLieuList: payload.ingredientIds ?? [],
   };
 
   const res = await apiRequest<BackendThucDonDTO>('/menu-orders/menu', {
@@ -263,7 +264,10 @@ export async function updateMenuItem(
     moTa: payload.description.trim(),
     giaBan: Math.round(payload.priceVnd),
     trangThaiMon: mapFeStatusToBe(payload.status),
-    maNguyenLieuList: existingBe?.maNguyenLieuList ?? [],
+    maNguyenLieuList:
+      payload.ingredientIds !== undefined
+        ? payload.ingredientIds
+        : (existingBe?.maNguyenLieuList ?? []),
   };
 
   const res = await apiRequest<BackendThucDonDTO>(

@@ -6,6 +6,7 @@ import {
   DashboardPage,
   DiscountsPage,
   EmployeesPage,
+  InventoryPage,
   InvoicesPage,
   KitchenPage,
   MenuPage,
@@ -13,7 +14,7 @@ import {
   TablesPage,
   TrashPage,
 } from './pages';
-import { authService } from './services';
+import { AUTH_EXPIRED_EVENT, authService } from './services';
 import { LoginResponse, PageKey, User } from './types';
 import {
   canUserAccessPage,
@@ -26,6 +27,7 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [activePage, setActivePage] = useState<PageKey>('dashboard');
   const [restoringSession, setRestoringSession] = useState(true);
+  const [sessionNotice, setSessionNotice] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -43,8 +45,19 @@ export default function App() {
         if (active) setRestoringSession(false);
       });
 
+    const handleAuthExpired = () => {
+      if (!active) return;
+      setUser(null);
+      setSessionNotice(
+        'Phiên đăng nhập đã hết hạn hoặc máy chủ vừa khởi động lại. Vui lòng đăng nhập lại.'
+      );
+    };
+
+    window.addEventListener(AUTH_EXPIRED_EVENT, handleAuthExpired);
+
     return () => {
       active = false;
+      window.removeEventListener(AUTH_EXPIRED_EVENT, handleAuthExpired);
     };
   }, []);
 
@@ -54,11 +67,13 @@ export default function App() {
   );
 
   function handleLoginSuccess(session: LoginResponse) {
+    setSessionNotice(null);
     setUser(session.user);
     setActivePage(getDefaultPageForRole(session.user.role));
   }
 
   async function handleLogout() {
+    setSessionNotice(null);
     await authService.logout();
     setUser(null);
   }
@@ -79,7 +94,12 @@ export default function App() {
   }
 
   if (!user) {
-    return <LoginScreen onLoginSuccess={handleLoginSuccess} />;
+    return (
+      <LoginScreen
+        onLoginSuccess={handleLoginSuccess}
+        sessionNotice={sessionNotice}
+      />
+    );
   }
 
   const safeActivePage = canUserAccessPage(user, activePage)
@@ -100,6 +120,8 @@ export default function App() {
         return <KitchenPage />;
       case 'menu':
         return <MenuPage />;
+      case 'inventory':
+        return <InventoryPage />;
       case 'invoices':
         return <InvoicesPage />;
       case 'discounts':

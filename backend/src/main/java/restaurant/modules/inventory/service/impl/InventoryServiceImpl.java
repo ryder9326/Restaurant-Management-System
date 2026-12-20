@@ -104,6 +104,44 @@ public class InventoryServiceImpl implements InventoryService {
     }
 
     /**
+     * Cập nhật thông tin nguyên liệu (tên, đơn vị tính, tồn kho, hạn sử dụng, nhân viên quản lý
+     * và danh sách nhà cung cấp) để đồng nhất dữ liệu kho.
+     */
+    @Override
+    @Transactional
+    public NguyenLieuDTO updateIngredient(String maNguyenLieu, NguyenLieuDTO dto) {
+        NguyenLieu existing = nguyenLieuRepository.findById(maNguyenLieu)
+                .orElseThrow(() -> new ResourceNotFoundException("NguyenLieu", "maNguyenLieu", maNguyenLieu));
+
+        if (dto.getHanSuDung() != null && dto.getHanSuDung().isBefore(LocalDate.now())) {
+            throw new BusinessConflictException(
+                    ErrorCode.INGREDIENT_EXPIRED,
+                    "Hạn sử dụng mới không được nằm trong quá khứ"
+            );
+        }
+
+        existing.setTenNguyenLieu(dto.getTenNguyenLieu().trim());
+        existing.setDonViTinh(dto.getDonViTinh().trim());
+        existing.setLuongTon(dto.getLuongTon());
+        existing.setHanSuDung(dto.getHanSuDung());
+        if (dto.getMaNVQuanLy() != null) {
+            existing.setNhanVienQuanLy(resolveActiveManager(dto.getMaNVQuanLy()));
+        }
+        if (dto.getDanhSachNhaCungCap() != null) {
+            existing.setNhaCungCap(new java.util.HashSet<>(dto.getDanhSachNhaCungCap()));
+        }
+
+        return inventoryMapper.toDTO(nguyenLieuRepository.save(existing));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<NguyenLieuDTO> getAllIngredients(Pageable pageable) {
+        Page<NguyenLieuDTO> page = nguyenLieuRepository.findAll(pageable).map(inventoryMapper::toDTO);
+        return PageResponse.fromPage(page);
+    }
+
+    /**
      * Cộng dồn số lượng nhập kho cho nguyên liệu hiện có: kiểm tra lượng nhập phải lớn hơn 0
      * và chặn nhập thêm vào lô nguyên liệu đã hết hạn sử dụng.
      */

@@ -18,6 +18,7 @@ import { UserAvatar } from '../common/UserAvatar';
 
 interface LoginScreenProps {
   onLoginSuccess: (session: LoginResponse) => void;
+  sessionNotice?: string | null;
 }
 
 const DEMO_ROLES: {
@@ -42,11 +43,16 @@ const DEMO_ROLES: {
   },
 ];
 
-export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
+export function LoginScreen({
+  onLoginSuccess,
+  sessionNotice,
+}: LoginScreenProps) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(
+    sessionNotice ?? null
+  );
   const [submitting, setSubmitting] = useState(false);
   const [activeDemoRole, setActiveDemoRole] = useState<UserRole | null>(null);
   const [heroImageError, setHeroImageError] = useState(false);

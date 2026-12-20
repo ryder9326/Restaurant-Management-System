@@ -38,6 +38,13 @@ export const NAVIGATION_ITEMS: NavItemConfig[] = [
     allowedRoles: [UserRole.MANAGER, UserRole.STAFF, UserRole.CHEF],
   },
   {
+    key: 'inventory',
+    label: 'Kho nguyên liệu',
+    shortDescription: 'Kiểm soát tồn kho, hạn sử dụng, nhập kho và nhà cung cấp nguyên liệu.',
+    section: 'Quản trị',
+    allowedRoles: [UserRole.MANAGER, UserRole.CHEF],
+  },
+  {
     key: 'invoices',
     label: 'Hóa đơn & Thanh toán',
     shortDescription: 'Tính tiền, áp dụng mã giảm giá, VAT và ghi nhận phương thức thanh toán.',

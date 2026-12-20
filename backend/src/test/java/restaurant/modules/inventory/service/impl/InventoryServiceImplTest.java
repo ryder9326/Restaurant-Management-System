@@ -143,4 +143,33 @@ class InventoryServiceImplTest {
                 .isInstanceOf(BusinessConflictException.class)
                 .extracting("errorCode").isEqualTo(ErrorCode.INGREDIENT_EXPIRED);
     }
+
+    @Test
+    @DisplayName("Cập nhật thông tin và hạn sử dụng nguyên liệu thành công")
+    void updateIngredient_success() {
+        NguyenLieu existing = NguyenLieu.builder()
+                .maNguyenLieu("NL01")
+                .tenNguyenLieu("Thịt bò Kobe")
+                .donViTinh("Kg")
+                .luongTon(new BigDecimal("10.00"))
+                .hanSuDung(LocalDate.now().minusDays(1))
+                .nhaCungCap(new HashSet<>())
+                .build();
+        when(nguyenLieuRepository.findById("NL01")).thenReturn(Optional.of(existing));
+        when(nguyenLieuRepository.save(any(NguyenLieu.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        NguyenLieuDTO updateDto = NguyenLieuDTO.builder()
+                .maNguyenLieu("NL01")
+                .tenNguyenLieu("Thịt bò Kobe A5")
+                .donViTinh("Kg")
+                .luongTon(new BigDecimal("20.00"))
+                .hanSuDung(LocalDate.now().plusDays(30))
+                .danhSachNhaCungCap(new HashSet<>(Set.of("Gofood")))
+                .build();
+
+        NguyenLieuDTO updated = inventoryService.updateIngredient("NL01", updateDto);
+        assertThat(updated.getTenNguyenLieu()).isEqualTo("Thịt bò Kobe A5");
+        assertThat(updated.getLuongTon()).isEqualByComparingTo("20.00");
+        assertThat(updated.getDanhSachNhaCungCap()).containsExactly("Gofood");
+    }
 }

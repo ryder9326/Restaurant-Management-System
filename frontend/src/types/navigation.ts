@@ -6,6 +6,7 @@ export type PageKey =
   | 'orders'
   | 'kitchen'
   | 'menu'
+  | 'inventory'
   | 'invoices'
   | 'discounts'
   | 'employees'
