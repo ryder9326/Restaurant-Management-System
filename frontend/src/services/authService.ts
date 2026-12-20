@@ -38,16 +38,6 @@ interface BackendUserProfileResponse {
   role: BackendRole;
 }
 
-/**
- * Tài khoản mặc định cho 3 nút "Đăng nhập nhanh (Demo)".
- * Hãy đối chiếu username & password này với file V1__initialize_quanlynhahang.sql của Backend.
- */
-const DEMO_CREDENTIALS_BY_ROLE: Record<UserRole, LoginRequest> = {
-  [UserRole.MANAGER]: { username: 'quanly1', password: '123456' },
-  [UserRole.STAFF]: { username: 'phucvu1', password: '123456' },
-  [UserRole.CHEF]: { username: 'beptruong', password: '123456' },
-};
-
 function parseMaNvToNumericId(maNV?: string): number {
   if (!maNV) return 0;
   const digits = maNV.replace(/\D/g, '');
@@ -134,17 +124,6 @@ export async function login(payload: LoginRequest): Promise<ApiResponse<LoginRes
     ...res,
     data: session,
   };
-}
-
-/**
- * Gọi trực tiếp POST /api/v1/auth/login bằng tài khoản tương ứng trong MySQL.
- */
-export async function loginAsDemoRole(role: UserRole): Promise<ApiResponse<LoginResponse>> {
-  const creds = DEMO_CREDENTIALS_BY_ROLE[role];
-  if (!creds) {
-    throw new Error('Không tìm thấy tài khoản demo cho vai trò này.');
-  }
-  return login(creds);
 }
 
 /**

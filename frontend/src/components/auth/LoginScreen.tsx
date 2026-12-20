@@ -20,28 +20,6 @@ interface LoginScreenProps {
   onLoginSuccess: (session: LoginResponse) => void;
 }
 
-const DEMO_ROLES: {
-  role: UserRole;
-  summary: string;
-  icon: typeof ShieldCheck;
-}[] = [
-  {
-    role: UserRole.MANAGER,
-    summary: 'Toàn quyền quản trị & báo cáo',
-    icon: ShieldCheck,
-  },
-  {
-    role: UserRole.STAFF,
-    summary: 'Sơ đồ bàn, gọi món & thu ngân',
-    icon: UserCheck,
-  },
-  {
-    role: UserRole.CHEF,
-    summary: 'Điều phối bếp & trạng thái món',
-    icon: ChefHat,
-  },
-];
-
 export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -72,21 +50,6 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
       );
     } finally {
       setSubmitting(false);
-    }
-  }
-
-  async function handleDemoLogin(role: UserRole) {
-    setErrorMessage(null);
-    setActiveDemoRole(role);
-    try {
-      const response = await authService.loginAsDemoRole(role);
-      onLoginSuccess(response.data);
-    } catch (error) {
-      setErrorMessage(
-        error instanceof Error ? error.message : 'Đăng nhập demo thất bại.'
-      );
-    } finally {
-      setActiveDemoRole(null);
     }
   }
 
@@ -207,7 +170,7 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
                 name="username"
                 type="text"
                 autoComplete="username"
-                placeholder="Ví dụ: quanly, nhanvien, bep"
+                placeholder="Nhập tên đăng nhập"
                 value={username}
                 onChange={(event) => {
                   setUsername(event.target.value);
@@ -273,73 +236,6 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
               )}
             </button>
           </form>
-
-          {/* Khu vực Đăng nhập nhanh (Demo) cho 3 vai trò */}
-          <section
-            aria-labelledby="demo-login-heading"
-            className="pt-5 border-t border-[#E6E2DC] space-y-3"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <h2
-                id="demo-login-heading"
-                className="text-sm font-semibold text-[#1F1D1A]"
-              >
-                Đăng nhập nhanh (Demo)
-              </h2>
-              <span className="text-xs text-[#6E675E]">
-                Chuyển đổi 3 vai trò
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 gap-2.5">
-              {DEMO_ROLES.map(({ role, summary, icon: RoleIcon }) => {
-                const isLoadingRole = activeDemoRole === role;
-
-                return (
-                  <button
-                    key={role}
-                    type="button"
-                    disabled={isBusy}
-                    onClick={() => handleDemoLogin(role)}
-                    className="group flex min-h-[58px] w-full items-center justify-between gap-3 rounded-lg border border-[#E6E2DC] bg-[#FAF9F7] px-3.5 py-2.5 text-left transition-colors hover:border-[#C2572B]/60 hover:bg-[#FDF5F1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C2572B] disabled:opacity-60 cursor-pointer"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <UserAvatar
-                          name={ROLE_LABELS[role]}
-                          size="sm"
-                          decorative
-                      />
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2 text-sm font-semibold text-[#1F1D1A] group-hover:text-[#9A3D18]">
-                          <span className="truncate">{ROLE_LABELS[role]}</span>
-                          <span
-                            aria-hidden="true"
-                            className="text-[#B8B0A4] font-normal"
-                          >
-                            ·
-                          </span>
-                        </div>
-                        <p className="text-xs text-[#6E675E] truncate">
-                          {summary}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="shrink-0 text-[#8A8378] group-hover:text-[#C2572B]">
-                      {isLoadingRole ? (
-                        <Loader2
-                          className="h-4 w-4 animate-spin text-[#C2572B]"
-                          aria-hidden="true"
-                        />
-                      ) : (
-                        <RoleIcon className="h-4 w-4" aria-hidden="true" />
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
         </div>
       </main>
     </div>

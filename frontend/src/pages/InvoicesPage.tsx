@@ -866,7 +866,7 @@ export function InvoicesPage() {
                         onChange={(e) =>
                           setDiscountInput(e.target.value.toUpperCase())
                         }
-                        placeholder="Nhập mã (VD: GIAM10, GIAM50K)..."
+                        placeholder="Nhập mã (VD: GG01, GG02)..."
                         className="h-10 flex-1 rounded-lg border border-[#DCD7CE] bg-[#FAF9F7] px-3 font-mono text-sm uppercase text-[#1F1D1A] placeholder:font-sans placeholder:normal-case placeholder:text-[#8A8378] focus:border-[#C2572B] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C2572B]/20"
                       />
                       <button
@@ -878,25 +878,6 @@ export function InvoicesPage() {
                         {checkingDiscount
                           ? 'Đang kiểm tra...'
                           : 'Áp dụng mã giảm giá'}
-                      </button>
-                    </div>
-
-                    {/* Nút chọn nhanh 2 mã demo */}
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-[#6E675E]">
-                      <span>Mã demo nhanh:</span>
-                      <button
-                        type="button"
-                        onClick={() => void handleApplyDiscount('GIAM10')}
-                        className="rounded-md border border-[#DCD7CE] bg-[#FAF9F7] px-2.5 py-1 font-mono text-xs font-semibold text-[#1F1D1A] transition-colors hover:border-[#C2572B] hover:text-[#9A3D18] cursor-pointer"
-                      >
-                        GIAM10 (-10%)
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void handleApplyDiscount('GIAM50K')}
-                        className="rounded-md border border-[#DCD7CE] bg-[#FAF9F7] px-2.5 py-1 font-mono text-xs font-semibold text-[#1F1D1A] transition-colors hover:border-[#C2572B] hover:text-[#9A3D18] cursor-pointer"
-                      >
-                        GIAM50K (-50.000 ₫)
                       </button>
                     </div>
 
