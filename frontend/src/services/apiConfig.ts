@@ -9,6 +9,14 @@ export const API_BASE_URL = RAW_API_BASE_URL.replace(/\/+$/, '');
 export const ACCESS_TOKEN_KEY = 'bepviet_access_token_v1';
 export const REFRESH_TOKEN_KEY = 'bepviet_refresh_token_v1';
 export const SESSION_STORAGE_KEY = 'bepviet_auth_session_v1';
+export const AUTH_EXPIRED_EVENT = 'bepviet:auth-expired';
+
+function notifyAuthExpired(): void {
+  clearAuthStorage();
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(AUTH_EXPIRED_EVENT));
+  }
+}
 
 interface BackendApiResponse<T> {
   code: number;
@@ -100,7 +108,7 @@ async function tryRefreshAccessToken(): Promise<string | null> {
       });
 
       if (!response.ok) {
-        clearAuthStorage();
+        notifyAuthExpired();
         return null;
       }
 
@@ -113,6 +121,7 @@ async function tryRefreshAccessToken(): Promise<string | null> {
         setAuthTokens(json.data.accessToken, json.data.refreshToken ?? refreshToken);
         return json.data.accessToken;
       }
+      notifyAuthExpired();
       return null;
     } catch {
       return null;
@@ -162,11 +171,14 @@ export async function apiRequest<T>(
   }
 
   // Tự động làm mới token 1 lần nếu gặp 401 ở các API cần đăng nhập
-  if (response.status === 401 && !skipAuth && !_isRetry) {
-    const newAccessToken = await tryRefreshAccessToken();
-    if (newAccessToken) {
-      return apiRequest<T>(endpoint, { ...options, _isRetry: true });
+  if (response.status === 401 && !skipAuth) {
+    if (!_isRetry) {
+      const newAccessToken = await tryRefreshAccessToken();
+      if (newAccessToken) {
+        return apiRequest<T>(endpoint, { ...options, _isRetry: true });
+      }
     }
+    notifyAuthExpired();
   }
 
   const rawText = await response.text();

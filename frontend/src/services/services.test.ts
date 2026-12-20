@@ -11,6 +11,8 @@ import {
   getAccessToken,
 } from './index';
 import {
+  DiscountStatus,
+  DiscountType,
   EmployeeStatus,
   MenuCategory,
   MenuItemStatus,
@@ -51,9 +53,14 @@ test('authService.login rejects empty or wrong credentials and succeeds on valid
   console.log('Stored token:', Boolean(getAccessToken()));
 });
 
-test('authService.loginAsDemoRole resolves all 3 demo roles', async () => {
-  for (const role of [UserRole.MANAGER, UserRole.STAFF, UserRole.CHEF]) {
-    const res = await authService.loginAsDemoRole(role);
+test('authService.login resolves all 3 primary roles', async () => {
+  const accounts: [string, UserRole][] = [
+    ['quanly1', UserRole.MANAGER],
+    ['phucvu1', UserRole.STAFF],
+    ['beptruong', UserRole.CHEF],
+  ];
+  for (const [username, role] of accounts) {
+    const res = await authService.login({ username, password: '123456' });
     assert.equal(res.data.user.role, role);
   }
 });

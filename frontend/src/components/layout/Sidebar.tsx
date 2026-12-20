@@ -1,5 +1,6 @@
 import {
   Armchair,
+  Boxes,
   ChefHat,
   ClipboardList,
   LayoutDashboard,
@@ -32,6 +33,7 @@ const NAV_ICONS: Record<PageKey, ComponentType<{ className?: string }>> = {
   orders: ClipboardList,
   kitchen: ChefHat,
   menu: UtensilsCrossed,
+  inventory: Boxes,
   invoices: Receipt,
   discounts: TicketPercent,
   employees: Users,

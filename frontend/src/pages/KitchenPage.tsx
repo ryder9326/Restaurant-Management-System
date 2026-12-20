@@ -166,7 +166,7 @@ export function KitchenPage() {
       );
       setFeedback({
         type: 'success',
-        message: `Đã báo hết nguyên liệu món "${confirmOutOfStockItem.name}" (OUT_OF_STOCK). Màn hình gọi món của Nhân viên đã tự động khóa món này.`,
+        message: `Đã báo hết nguyên liệu món "${confirmOutOfStockItem.name}". Màn hình gọi món của Nhân viên đã tự động khóa món này.`,
       });
       setConfirmOutOfStockItem(null);
     } catch (err) {
@@ -190,7 +190,7 @@ export function KitchenPage() {
       await updateMenuItemStatus(item.id, MenuItemStatus.AVAILABLE);
       setFeedback({
         type: 'success',
-        message: `Đã mở bán lại món "${item.name}" (AVAILABLE) trên thực đơn gọi món.`,
+        message: `Đã mở bán lại món "${item.name}" trên thực đơn gọi món.`,
       });
     } catch (err) {
       setFeedback({
@@ -408,7 +408,7 @@ export function KitchenPage() {
         title="Xác nhận báo hết nguyên liệu"
         description={
           confirmOutOfStockItem
-            ? `Bạn có chắc muốn đánh dấu món "${confirmOutOfStockItem.name}" (${confirmOutOfStockItem.sku}) là Hết nguyên liệu (OUT_OF_STOCK)? Màn hình Tạo phiếu gọi món của Nhân viên sẽ lập tức khóa món này để tránh nhận thêm đơn.`
+            ? `Bạn có chắc muốn đánh dấu món "${confirmOutOfStockItem.name}" (${confirmOutOfStockItem.sku}) là Hết nguyên liệu? Màn hình Tạo phiếu gọi món của Nhân viên sẽ lập tức khóa món này để tránh nhận thêm đơn.`
             : ''
         }
         confirmLabel="Xác nhận báo hết"

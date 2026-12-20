@@ -4,6 +4,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from 'react';
 import {
@@ -39,12 +40,14 @@ interface RestaurantContextValue {
   invoices: Invoice[];
   discountCodes: DiscountCode[];
   loading: boolean;
+  syncing: boolean;
+  lastSyncedAt: Date | null;
   error: string | null;
   selectedPosTableId: number | null;
   setSelectedPosTableId: (tableId: number | null) => void;
   selectedBillingTableId: number | null;
   setSelectedBillingTableId: (tableId: number | null) => void;
-  refreshAll: () => Promise<void>;
+  refreshAll: (options?: { silent?: boolean }) => Promise<void>;
   refreshOrders: () => Promise<void>;
   refreshMenu: () => Promise<void>;
   updateTable: (
@@ -104,7 +107,10 @@ export function RestaurantProvider({
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [discountCodes, setDiscountCodes] = useState<DiscountCode[]>([]);
   const [loading, setLoading] = useState(true);
+  const [syncing, setSyncing] = useState(false);
+  const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const isSyncInFlightRef = useRef(false);
 
   const [selectedPosTableId, setSelectedPosTableId] = useState<number | null>(
     null
@@ -115,57 +121,83 @@ export function RestaurantProvider({
 
   const allowBilling = canAccessBilling(currentUser);
 
-  const refreshAll = useCallback(async () => {
-    setError(null);
-
-    const emptyRes = <T,>(data: T) =>
-      Promise.resolve({
-        success: true,
-        message: '',
-        data,
-        timestamp: new Date().toISOString(),
-      });
-
-    const [tablesRes, menuRes, ordersRes, invoicesRes, discountsRes] =
-      await Promise.allSettled([
-        tableService.getTables(),
-        menuService.getMenuItems(),
-        orderService.getOrders(),
-        allowBilling ? invoiceService.getInvoices() : emptyRes<Invoice[]>([]),
-        allowBilling
-          ? discountService.getDiscountCodes()
-          : emptyRes<DiscountCode[]>([]),
-      ]);
-
-    if (tablesRes.status === 'fulfilled') setTables(tablesRes.value.data);
-    if (menuRes.status === 'fulfilled') setMenuItems(menuRes.value.data);
-    if (ordersRes.status === 'fulfilled') setOrders(ordersRes.value.data);
-
-    if (allowBilling) {
-      if (invoicesRes.status === 'fulfilled') setInvoices(invoicesRes.value.data);
-      if (discountsRes.status === 'fulfilled') {
-        setDiscountCodes(discountsRes.value.data);
+  const refreshAll = useCallback(
+    async (options?: { silent?: boolean }) => {
+      const silent = options?.silent ?? false;
+      if (isSyncInFlightRef.current) return;
+      isSyncInFlightRef.current = true;
+      setSyncing(true);
+      if (!silent) {
+        setError(null);
       }
-    } else {
-      setInvoices([]);
-      setDiscountCodes([]);
-    }
 
-    const coreResults = [tablesRes, menuRes, ordersRes];
-    const failedCoreResult = coreResults.find(
-      (result): result is PromiseRejectedResult => result.status === 'rejected'
-    );
-    if (failedCoreResult) {
-      const firstReason = failedCoreResult.reason;
-      setError(
-        firstReason instanceof Error
-          ? firstReason.message
-          : 'Không thể đồng bộ đầy đủ dữ liệu vận hành nhà hàng.'
-      );
-    }
+      const emptyRes = <T,>(data: T) =>
+        Promise.resolve({
+          success: true,
+          message: '',
+          data,
+          timestamp: new Date().toISOString(),
+        });
 
-    setLoading(false);
-  }, [allowBilling]);
+      try {
+        const [tablesRes, menuRes, ordersRes, invoicesRes, discountsRes] =
+          await Promise.allSettled([
+            tableService.getTables(),
+            menuService.getMenuItems(),
+            orderService.getOrders(),
+            allowBilling
+              ? invoiceService.getInvoices()
+              : emptyRes<Invoice[]>([]),
+            allowBilling
+              ? discountService.getDiscountCodes()
+              : emptyRes<DiscountCode[]>([]),
+          ]);
+
+        if (tablesRes.status === 'fulfilled') setTables(tablesRes.value.data);
+        if (menuRes.status === 'fulfilled') setMenuItems(menuRes.value.data);
+        if (ordersRes.status === 'fulfilled') setOrders(ordersRes.value.data);
+
+        if (allowBilling) {
+          if (invoicesRes.status === 'fulfilled') {
+            setInvoices(invoicesRes.value.data);
+          }
+          if (discountsRes.status === 'fulfilled') {
+            setDiscountCodes(discountsRes.value.data);
+          }
+        } else {
+          setInvoices([]);
+          setDiscountCodes([]);
+        }
+
+        const coreResults = [tablesRes, menuRes, ordersRes];
+        const failedCoreResult = coreResults.find(
+          (result): result is PromiseRejectedResult =>
+            result.status === 'rejected'
+        );
+
+        if (
+          tablesRes.status === 'fulfilled' &&
+          menuRes.status === 'fulfilled' &&
+          ordersRes.status === 'fulfilled'
+        ) {
+          setLastSyncedAt(new Date());
+          setError(null);
+        } else if (failedCoreResult && !silent) {
+          const firstReason = failedCoreResult.reason;
+          setError(
+            firstReason instanceof Error
+              ? firstReason.message
+              : 'Không thể đồng bộ đầy đủ dữ liệu vận hành nhà hàng.'
+          );
+        }
+      } finally {
+        isSyncInFlightRef.current = false;
+        setSyncing(false);
+        setLoading(false);
+      }
+    },
+    [allowBilling]
+  );
 
   const refreshOrders = useCallback(async () => {
     try {
@@ -194,6 +226,35 @@ export function RestaurantProvider({
     setLoading(true);
     void refreshAll();
   }, [refreshAll, currentUser.id, currentUser.role, currentUser.backendRole]);
+
+  // Đồng bộ dữ liệu tự động giữa các máy/tab khi tab đang hiển thị
+  useEffect(() => {
+    const syncIntervalMs = Math.max(
+      2000,
+      Number(import.meta.env.VITE_SYNC_INTERVAL_MS || 5000)
+    );
+
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void refreshAll({ silent: true });
+      }
+    }, syncIntervalMs);
+
+    const handleFocusOrVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void refreshAll({ silent: true });
+      }
+    };
+
+    window.addEventListener('focus', handleFocusOrVisible);
+    document.addEventListener('visibilitychange', handleFocusOrVisible);
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', handleFocusOrVisible);
+      document.removeEventListener('visibilitychange', handleFocusOrVisible);
+    };
+  }, [refreshAll]);
 
   const updateTable = useCallback(
     async (tableId: number, payload: UpdateTableDetailsRequest) => {
@@ -333,6 +394,8 @@ export function RestaurantProvider({
         invoices,
         discountCodes,
         loading,
+        syncing,
+        lastSyncedAt,
         error,
         selectedPosTableId,
         setSelectedPosTableId,

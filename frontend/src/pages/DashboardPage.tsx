@@ -344,7 +344,7 @@ export function DashboardPage() {
               {report.totalInvoices.toLocaleString('vi-VN')}
             </p>
           )}
-          <p className="text-xs text-[#7A7268]">Hóa đơn đã thanh toán (PAID)</p>
+          <p className="text-xs text-[#7A7268]">Hóa đơn đã thanh toán</p>
         </div>
 
         <div className="rounded-xl border border-[#E6E2DC] bg-white p-5 space-y-1.5">
@@ -648,9 +648,6 @@ export function DashboardPage() {
               Hiệu suất bán hàng theo món trong kỳ
             </h2>
           </div>
-          <span className="font-mono text-xs text-[#6E675E] hidden sm:inline">
-            GET /api/reports/revenue
-          </span>
         </div>
 
         <div className="overflow-x-auto">

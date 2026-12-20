@@ -5,5 +5,6 @@ export * as menuService from './menuService';
 export * as orderService from './orderService';
 export * as invoiceService from './invoiceService';
 export * as employeeService from './employeeService';
+export * as inventoryService from './inventoryService';
 export * as discountService from './discountService';
 export * as reportService from './reportService';

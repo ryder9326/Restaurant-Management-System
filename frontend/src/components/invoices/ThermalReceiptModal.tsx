@@ -35,11 +35,18 @@ export function ThermalReceiptModal({
 
   function handlePrint() {
     const prevTitle = document.title;
+    const prevMode = document.body.dataset.printMode;
     const safeCode = invoice.invoiceCode.replace(/[^A-Za-z0-9_-]/g, '');
+    document.body.dataset.printMode = 'invoice';
     document.title = `HoaDon_${safeCode || 'BepViet'}`;
 
     const restoreTitle = () => {
       document.title = prevTitle;
+      if (prevMode === undefined) {
+        delete document.body.dataset.printMode;
+      } else {
+        document.body.dataset.printMode = prevMode;
+      }
     };
     window.addEventListener('afterprint', restoreTitle, { once: true });
     window.print();

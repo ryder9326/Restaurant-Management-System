@@ -48,6 +48,10 @@ const POS_CATEGORIES: { value: CategoryFilter; label: string }[] = [
     label: MENU_CATEGORY_LABELS[MenuCategory.MAIN_COURSE],
   },
   {
+    value: MenuCategory.SOUP_HOTPOT,
+    label: MENU_CATEGORY_LABELS[MenuCategory.SOUP_HOTPOT],
+  },
+  {
     value: MenuCategory.DRINK,
     label: MENU_CATEGORY_LABELS[MenuCategory.DRINK],
   },
@@ -650,7 +654,7 @@ export function OrdersPage() {
                 <span className="text-[#6E675E]">
                   {existingTableOrder
                     ? `Bổ sung vào ${existingTableOrder.orderCode}`
-                    : 'Tạo phiếu mới (PENDING)'}
+                    : 'Tạo phiếu mới'}
                 </span>
               </div>
             ) : (
@@ -807,10 +811,6 @@ export function OrdersPage() {
                 {submitting ? 'Đang gửi phiếu...' : 'Gửi phiếu xuống bếp'}
               </span>
             </button>
-
-            <p className="text-[11px] font-mono text-[#6E675E] text-center">
-              POST /api/orders · Trạng thái khởi tạo: PENDING
-            </p>
           </div>
         </aside>
       </div>

@@ -67,12 +67,30 @@ public class InventoryController {
         return ResponseEntity.ok(ApiResponse.success(inventoryService.getAllFacilities(pageable)));
     }
 
+    @GetMapping("/ingredients")
+    public ResponseEntity<ApiResponse<PageResponse<NguyenLieuDTO>>> getAllIngredients(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "100") int size,
+            @RequestParam(defaultValue = "maNguyenLieu") String sortBy) {
+        PageRequest pageable = PageRequest.of(page, size, Sort.by(sortBy).ascending());
+        return ResponseEntity.ok(ApiResponse.success(inventoryService.getAllIngredients(pageable)));
+    }
+
     @PostMapping("/ingredients")
     public ResponseEntity<ApiResponse<NguyenLieuDTO>> createIngredient(
             @Valid @RequestBody NguyenLieuDTO dto) {
         NguyenLieuDTO created = inventoryService.createIngredient(dto);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success(created, "Thêm mới nguyên liệu thành công"));
+    }
+
+    @PutMapping("/ingredients/{maNguyenLieu}")
+    public ResponseEntity<ApiResponse<NguyenLieuDTO>> updateIngredient(
+            @PathVariable String maNguyenLieu,
+            @Valid @RequestBody NguyenLieuDTO dto) {
+        return ResponseEntity.ok(ApiResponse.success(
+                inventoryService.updateIngredient(maNguyenLieu, dto),
+                "Cập nhật nguyên liệu thành công"));
     }
 
     @PatchMapping("/ingredients/{maNguyenLieu}/import")

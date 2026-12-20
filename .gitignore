@@ -11,9 +11,10 @@ backend/target/
 out/
 
 # Environment and secrets
-application-dev.properties
-**/application.properties
+**/application-local.properties
 .env
+!.env.example
+!frontend/.env.example
 
 # OS
 .DS_Store

@@ -38,10 +38,22 @@ function getOrAssignDiscountId(code: string): number {
 
 function parseMinOrderFromCondition(condition?: string | null): number {
   if (!condition) return 0;
-  const digitsOnly = condition.replace(/[^0-9]/g, '');
-  if (!digitsOnly) return 0;
-  const parsed = Number.parseInt(digitsOnly, 10);
-  return Number.isNaN(parsed) ? 0 : parsed;
+  const match = condition.match(
+    /(?:hđ\s*từ|hóa\s*đơn\s*từ|đơn\s*từ|tối\s*thiểu)\s*([\d.,]+)\s*(triệu|tr|nghìn|ngàn|k|đ|vnd)?/i
+  );
+  if (match) {
+    const base = Number.parseFloat(match[1].replace(/\./g, '').replace(',', '.'));
+    if (Number.isNaN(base)) return 0;
+    const unit = (match[2] || '').toLowerCase();
+    if (unit === 'triệu' || unit === 'tr') return Math.round(base * 1_000_000);
+    if (unit === 'k' || unit === 'nghìn' || unit === 'ngàn') return Math.round(base * 1_000);
+    return Math.round(base);
+  }
+  const trimmed = condition.trim();
+  if (/^\d+$/.test(trimmed)) {
+    return Number.parseInt(trimmed, 10) || 0;
+  }
+  return 0;
 }
 
 function getTodayIso(): string {
@@ -132,15 +144,15 @@ export async function createDiscountCode(payload: {
  * DELETE /api/v1/billing/discounts/{code}
  */
 export async function deleteDiscountCode(
-    code: string
+  code: string
 ): Promise<ApiResponse<void>> {
   const res = await apiRequest<void>(
-      `/billing/discounts/${encodeURIComponent(code)}`,
-      { method: 'DELETE' }
+    `/billing/discounts/${encodeURIComponent(code)}`,
+    { method: 'DELETE' }
   );
 
   cachedDiscounts = cachedDiscounts.filter(
-      (discount) => discount.code !== code.trim().toUpperCase()
+    (discount) => discount.code !== code.trim().toUpperCase()
   );
 
   return res;

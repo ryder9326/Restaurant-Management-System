@@ -25,6 +25,10 @@ public interface InventoryService {
 
     NguyenLieuDTO createIngredient(NguyenLieuDTO dto);
 
+    NguyenLieuDTO updateIngredient(String maNguyenLieu, NguyenLieuDTO dto);
+
+    PageResponse<NguyenLieuDTO> getAllIngredients(Pageable pageable);
+
     NguyenLieuDTO importIngredientStock(String maNguyenLieu, BigDecimal additionalQuantity);
 
     NguyenLieuDTO addIngredientSupplier(String maNguyenLieu, String tenNhaCungCap);

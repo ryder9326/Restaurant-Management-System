@@ -2,31 +2,31 @@ import { FormEvent, useState } from 'react';
 import {
   AlertCircle,
   ArrowRight,
-  ChefHat,
   Eye,
   EyeOff,
   Loader2,
-  ShieldCheck,
-  UserCheck,
   UtensilsCrossed,
 } from 'lucide-react';
 import { LOGIN_HERO_IMAGE } from '../../mocks';
 import { authService } from '../../services';
-import { LoginResponse, UserRole } from '../../types';
-import { ROLE_LABELS } from '../../utils';
-import { UserAvatar } from '../common/UserAvatar';
+import { LoginResponse } from '../../types';
 
 interface LoginScreenProps {
   onLoginSuccess: (session: LoginResponse) => void;
+  sessionNotice?: string | null;
 }
 
-export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
+export function LoginScreen({
+  onLoginSuccess,
+  sessionNotice,
+}: LoginScreenProps) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(
+    sessionNotice ?? null
+  );
   const [submitting, setSubmitting] = useState(false);
-  const [activeDemoRole, setActiveDemoRole] = useState<UserRole | null>(null);
   const [heroImageError, setHeroImageError] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -53,7 +53,7 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
     }
   }
 
-  const isBusy = submitting || activeDemoRole !== null;
+  const isBusy = submitting;
 
   return (
     <div className="min-h-screen w-full grid lg:grid-cols-12 bg-[#F7F6F4]">

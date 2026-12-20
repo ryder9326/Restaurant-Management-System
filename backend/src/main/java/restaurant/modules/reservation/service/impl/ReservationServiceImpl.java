@@ -126,7 +126,7 @@ public class ReservationServiceImpl implements ReservationService {
 
         KhachHang khachHang = khachHangRepository.findById(dto.getMaKH())
                 .orElseThrow(() -> new ResourceNotFoundException("KhachHang", "maKH", dto.getMaKH()));
-        BanAn banAn = banAnRepository.findById(dto.getMaBan())
+        BanAn banAn = banAnRepository.findByIdForUpdate(dto.getMaBan())
                 .orElseThrow(() -> new ResourceNotFoundException("BanAn", "maBan", dto.getMaBan()));
 
         if (banAn.getTrangThaiSuDung() == TrangThaiBan.BAO_TRI) {
@@ -183,7 +183,7 @@ public class ReservationServiceImpl implements ReservationService {
     public void seatCustomerAtTable(String maKH, String maBan) {
         KhachHang khachHang = khachHangRepository.findById(maKH)
                 .orElseThrow(() -> new ResourceNotFoundException("KhachHang", "maKH", maKH));
-        BanAn banAn = banAnRepository.findById(maBan)
+        BanAn banAn = banAnRepository.findByIdForUpdate(maBan)
                 .orElseThrow(() -> new ResourceNotFoundException("BanAn", "maBan", maBan));
 
         if (banAn.getTrangThaiSuDung() == TrangThaiBan.BAO_TRI
@@ -208,7 +208,7 @@ public class ReservationServiceImpl implements ReservationService {
     @Override
     @Transactional
     public void releaseTable(String maBan) {
-        BanAn banAn = banAnRepository.findById(maBan)
+        BanAn banAn = banAnRepository.findByIdForUpdate(maBan)
                 .orElseThrow(() -> new ResourceNotFoundException("BanAn", "maBan", maBan));
 
         for (KhachHang khachHang : new HashSet<>(banAn.getKhachHangDangNgoi())) {

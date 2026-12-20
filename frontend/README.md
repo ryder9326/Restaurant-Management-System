@@ -1,20 +1,29 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# Frontend - Restaurant Management System (Bếp Việt)
 
-# Run and deploy your AI Studio app
+Ứng dụng giao diện quản lý nhà hàng viết bằng **React 19**, **TypeScript**, **Vite** và **Tailwind CSS v4**.
 
-This contains everything you need to run your app locally.
+## Chạy độc lập
 
-View your app in AI Studio: https://ai.studio/apps/f108dfb4-1880-4019-99de-9350565e65a4
+```bash
+npm install
+npm run dev
+```
 
-## Run Locally
+Ứng dụng chạy mặc định tại `http://localhost:3000`.
 
-**Prerequisites:**  Node.js
+## Lệnh kiểm tra
 
+```bash
+# Kiểm tra kiểu TypeScript
+npm run lint
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+# Chạy toàn bộ unit & workflow tests
+npx tsx --test src/utils/*.test.ts src/services/services.test.ts
+
+# Build bản production
+npm run build
+```
+
+## Ghi chú
+- Biến `VITE_API_BASE_URL` trong `.env.local` (mặc định `http://localhost:8080/api/v1`) dùng cho bước tích hợp REST API với Spring Boot Backend.
+- Hiện tại các module trong `src/services/*` đang chạy mock service trong bộ nhớ (`src/mocks/*`) để vận hành đầy đủ 8 màn hình nghiệp vụ và 3 vai trò demo (`quanly`, `nhanvien`, `bep` / mật khẩu `123456`).

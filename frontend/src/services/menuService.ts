@@ -1,3 +1,4 @@
+import { DISH_IMAGES } from '../mocks';
 import {
   ApiResponse,
   MenuCategory,
@@ -156,6 +157,46 @@ function inferUnitFromCategory(category: MenuCategory, tenMon: string): string {
   return 'Phần';
 }
 
+const DEFAULT_IMAGE_BY_SKU: Record<string, string> = {
+  MON01: DISH_IMAGES.lauRieuCua,
+  MON02: DISH_IMAGES.caKhoTo,
+  MON03: DISH_IMAGES.goiCuon,
+  MON04: DISH_IMAGES.caKhoTo,
+  MON05: DISH_IMAGES.lauRieuCua,
+  MON06: DISH_IMAGES.goiCuon,
+  MON07: DISH_IMAGES.boLucLac,
+  MON08: DISH_IMAGES.traDao,
+  MON09: DISH_IMAGES.traDao,
+  MON10: DISH_IMAGES.traDao,
+};
+
+function inferDefaultDishImage(
+  maMon: string,
+  tenMon: string,
+  category: MenuCategory
+): string {
+  const bySku = DEFAULT_IMAGE_BY_SKU[maMon.trim().toUpperCase()];
+  if (bySku) return bySku;
+
+  const n = normalizeText(tenMon);
+  if (n.includes('bo') || n.includes('ga') || n.includes('suon')) {
+    return DISH_IMAGES.boLucLac;
+  }
+  if (n.includes('lau') || n.includes('pho') || n.includes('bun') || category === MenuCategory.SOUP_HOTPOT) {
+    return DISH_IMAGES.lauRieuCua;
+  }
+  if (n.includes('goi') || n.includes('salad') || n.includes('nem') || category === MenuCategory.APPETIZER) {
+    return DISH_IMAGES.goiCuon;
+  }
+  if (n.includes('che') || n.includes('banh') || category === MenuCategory.DESSERT) {
+    return DISH_IMAGES.cheKhucBach;
+  }
+  if (category === MenuCategory.DRINK) {
+    return DISH_IMAGES.traDao;
+  }
+  return DISH_IMAGES.caKhoTo;
+}
+
 function mapBackendToMenuItem(dto: BackendThucDonDTO): MenuItem {
   beMenuCacheByMaMon.set(dto.maMon, dto);
   const id = getOrAssignMenuNumericId(dto.maMon);
@@ -174,7 +215,8 @@ function mapBackendToMenuItem(dto: BackendThucDonDTO): MenuItem {
       meta?.preparationMinutes ?? (category === MenuCategory.DRINK ? 5 : 15),
     status: mapBeStatusToFe(dto.trangThaiMon),
     featured: meta?.featured ?? false,
-    imageUrl: meta?.imageUrl,
+    imageUrl: meta?.imageUrl || inferDefaultDishImage(dto.maMon, dto.tenMon, category),
+    ingredientIds: Array.isArray(dto.maNguyenLieuList) ? dto.maNguyenLieuList : [],
   };
 }
 
@@ -226,7 +268,7 @@ export async function createMenuItem(
     moTa: payload.description.trim(),
     giaBan: Math.round(payload.priceVnd),
     trangThaiMon: mapFeStatusToBe(payload.status),
-    maNguyenLieuList: [],
+    maNguyenLieuList: payload.ingredientIds ?? [],
   };
 
   const res = await apiRequest<BackendThucDonDTO>('/menu-orders/menu', {
@@ -263,7 +305,10 @@ export async function updateMenuItem(
     moTa: payload.description.trim(),
     giaBan: Math.round(payload.priceVnd),
     trangThaiMon: mapFeStatusToBe(payload.status),
-    maNguyenLieuList: existingBe?.maNguyenLieuList ?? [],
+    maNguyenLieuList:
+      payload.ingredientIds !== undefined
+        ? payload.ingredientIds
+        : (existingBe?.maNguyenLieuList ?? []),
   };
 
   const res = await apiRequest<BackendThucDonDTO>(

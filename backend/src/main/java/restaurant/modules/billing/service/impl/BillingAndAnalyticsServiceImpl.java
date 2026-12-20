@@ -30,6 +30,8 @@ import restaurant.modules.reservation.repository.KhachHangRepository;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Lớp triển khai toàn bộ nghiệp vụ của phân hệ Hóa đơn, Giảm giá, Thanh toán & Thống kê Doanh thu.
@@ -41,6 +43,11 @@ import java.util.*;
 @Service
 @RequiredArgsConstructor
 public class BillingAndAnalyticsServiceImpl implements BillingAndAnalyticsService {
+
+    private static final Pattern MIN_ORDER_PATTERN = Pattern.compile(
+            "(?:hđ\\s*từ|hóa\\s*đơn\\s*từ|đơn\\s*từ|tối\\s*thiểu)\\s*([\\d.,]+)\\s*(triệu|tr|nghìn|ngàn|k|đ|vnd)?",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE
+    );
 
     private final HoaDonRepository hoaDonRepository;
     private final MonAnTrongHoaDonRepository monAnTrongHoaDonRepository;
@@ -183,10 +190,15 @@ public class BillingAndAnalyticsServiceImpl implements BillingAndAnalyticsServic
 
         validateCustomerInvoiceOwnership(khachHang, hoaDon);
 
+        ThanhToanId paymentId = new ThanhToanId(khachHang.getMaKH(), hoaDon.getMaHD());
+        ThanhToan existingPendingPayment = thanhToanRepository.findById(paymentId).orElse(null);
+
         BigDecimal grossAmount = calculateGrossAmount(hoaDon);
         Set<GiamGia> existingDiscounts = hoaDon.getDanhSachGiamGia();
-        for (GiamGia existingDiscount : existingDiscounts) {
-            validateCustomerHasNotUsedVoucher(khachHang, existingDiscount);
+        if (existingPendingPayment == null) {
+            for (GiamGia existingDiscount : existingDiscounts) {
+                validateCustomerHasNotUsedVoucher(khachHang, existingDiscount);
+            }
         }
 
         Set<GiamGia> extraDiscounts = resolveAndValidateDiscounts(dto.getMaGiamGiaApDung(), grossAmount, khachHang);
@@ -213,15 +225,16 @@ public class BillingAndAnalyticsServiceImpl implements BillingAndAnalyticsServic
                 .map(GiamGia::getGiaTriUuDai)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        ThanhToanId paymentId = new ThanhToanId(khachHang.getMaKH(), hoaDon.getMaHD());
-        ThanhToan thanhToan = ThanhToan.builder()
+        ThanhToan thanhToan = existingPendingPayment != null
+                ? existingPendingPayment
+                : ThanhToan.builder()
                 .id(paymentId)
                 .khachHang(khachHang)
                 .hoaDon(hoaDon)
-                .phuongThuc(dto.getPhuongThuc())
-                .giamGia(totalDiscountValue)
-                .trangThai(TrangThaiThanhToan.DA_THANH_TOAN)
                 .build();
+        thanhToan.setPhuongThuc(dto.getPhuongThuc());
+        thanhToan.setGiamGia(totalDiscountValue);
+        thanhToan.setTrangThai(TrangThaiThanhToan.DA_THANH_TOAN);
 
         ThanhToan savedPayment = thanhToanRepository.save(thanhToan);
         return hoaDonMapper.toThanhToanResponseDTO(savedPayment);
@@ -294,9 +307,22 @@ public class BillingAndAnalyticsServiceImpl implements BillingAndAnalyticsServic
         if (condition == null || condition.isBlank()) {
             return;
         }
-        String digitsOnly = condition.replaceAll("[^0-9]", "");
-        if (!digitsOnly.isEmpty()) {
-            BigDecimal minOrderAmount = new BigDecimal(digitsOnly);
+        Matcher matcher = MIN_ORDER_PATTERN.matcher(condition);
+        if (matcher.find()) {
+            BigDecimal minOrderAmount = parseVietnameseCurrencyAmount(matcher.group(1), matcher.group(2));
+            if (minOrderAmount != null && grossAmount.compareTo(minOrderAmount) < 0) {
+                throw new BusinessConflictException(
+                        ErrorCode.EXPIRED_DISCOUNT_VOUCHER,
+                        String.format("Mã giảm giá '%s' yêu cầu tổng tiền món tối thiểu %s (hiện tại: %s)",
+                                discount.getMaGiamGia(), minOrderAmount, grossAmount)
+                );
+            }
+            return;
+        }
+        // Hỗ trợ chuỗi chỉ chứa số nguyên thuần túy (VD: "200000")
+        String trimmed = condition.trim();
+        if (trimmed.matches("\\d+")) {
+            BigDecimal minOrderAmount = new BigDecimal(trimmed);
             if (grossAmount.compareTo(minOrderAmount) < 0) {
                 throw new BusinessConflictException(
                         ErrorCode.EXPIRED_DISCOUNT_VOUCHER,
@@ -305,6 +331,28 @@ public class BillingAndAnalyticsServiceImpl implements BillingAndAnalyticsServic
                 );
             }
         }
+    }
+
+    private BigDecimal parseVietnameseCurrencyAmount(String numberToken, String unitToken) {
+        if (numberToken == null || numberToken.isBlank()) {
+            return null;
+        }
+        String normalizedNumber = numberToken.replace(".", "").replace(",", ".");
+        BigDecimal base;
+        try {
+            base = new BigDecimal(normalizedNumber);
+        } catch (NumberFormatException ex) {
+            return null;
+        }
+        if (unitToken == null) {
+            return base;
+        }
+        String unit = unitToken.toLowerCase(Locale.ROOT);
+        return switch (unit) {
+            case "triệu", "tr" -> base.multiply(BigDecimal.valueOf(1_000_000));
+            case "k", "nghìn", "ngàn" -> base.multiply(BigDecimal.valueOf(1_000));
+            default -> base;
+        };
     }
 
     @Override

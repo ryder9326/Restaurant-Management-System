@@ -1,7 +1,9 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { AlertCircle, Loader2 } from 'lucide-react';
 import { DISH_IMAGE_OPTIONS } from '../../mocks';
+import { inventoryService } from '../../services';
 import {
+  Ingredient,
   MenuCategory,
   MenuItem,
   MenuItemStatus,
@@ -63,6 +65,7 @@ function buildInitialState(
       preparationMinutes: editingItem.preparationMinutes,
       status: editingItem.status,
       imageUrl: editingItem.imageUrl ?? '',
+      ingredientIds: editingItem.ingredientIds ?? [],
     };
   }
 
@@ -76,6 +79,7 @@ function buildInitialState(
     preparationMinutes: 15,
     status: MenuItemStatus.AVAILABLE,
     imageUrl: DISH_IMAGE_OPTIONS[1].url,
+    ingredientIds: [],
   };
 }
 
@@ -94,13 +98,33 @@ export function MenuItemFormModal({
   const [errors, setErrors] = useState<ValidationErrors<UpsertMenuItemRequest>>(
     {}
   );
+  const [availableIngredients, setAvailableIngredients] = useState<Ingredient[]>([]);
 
   useEffect(() => {
     if (open) {
       setForm(buildInitialState(editingItem, existingItems));
       setErrors({});
+      inventoryService
+        .getIngredients()
+        .then((res) => setAvailableIngredients(res.data))
+        .catch(() => {
+          // Bỏ qua nếu không tải được danh sách nguyên liệu
+        });
     }
   }, [open, editingItem, existingItems]);
+
+  function toggleIngredient(code: string) {
+    setForm((prev) => {
+      const current = prev.ingredientIds ?? [];
+      const exists = current.includes(code);
+      return {
+        ...prev,
+        ingredientIds: exists
+          ? current.filter((c) => c !== code)
+          : [...current, code],
+      };
+    });
+  }
 
   function updateField<K extends keyof UpsertMenuItemRequest>(
     key: K,
@@ -141,8 +165,8 @@ export function MenuItemFormModal({
       title={editingItem ? 'Cập nhật thông tin món ăn' : 'Thêm món ăn mới'}
       subtitle={
         editingItem
-          ? `Chỉnh sửa món ${editingItem.sku} (PUT /api/menu-items/${editingItem.id})`
-          : 'Khai báo thông tin món ăn mới vào thực đơn (POST /api/menu-items)'
+          ? `Chỉnh sửa thông tin món ${editingItem.sku}`
+          : 'Nhập thông tin món ăn mới để đưa vào thực đơn phục vụ'
       }
       onClose={submitting ? () => undefined : onClose}
       maxWidthClass="max-w-2xl"
@@ -284,7 +308,7 @@ export function MenuItemFormModal({
             >
               {SELECTABLE_STATUSES.map((status) => (
                 <option key={status} value={status}>
-                  {MENU_STATUS_LABELS[status]} ({status})
+                  {MENU_STATUS_LABELS[status]}
                 </option>
               ))}
             </select>
@@ -387,6 +411,46 @@ export function MenuItemFormModal({
             className="w-full rounded-lg border border-[#DCD7CE] bg-[#FAF9F7] p-3 text-sm text-[#1F1D1A] placeholder:text-[#8A8378] transition-colors focus:border-[#C2572B] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C2572B]/20"
           />
         </div>
+
+        {/* Gắn nguyên liệu chế biến trong kho */}
+        {availableIngredients.length > 0 && (
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-medium text-[#1F1D1A]">
+                Nguyên liệu chế biến ({(form.ingredientIds ?? []).length} đã chọn)
+              </span>
+              <span className="text-xs text-[#6E675E]">
+                Tự động trừ tồn kho khi gọi món
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-2 rounded-lg border border-[#E6E2DC] bg-[#FAF9F7] p-3 max-h-36 overflow-y-auto">
+              {availableIngredients.map((ing) => {
+                const selected = (form.ingredientIds ?? []).includes(ing.code);
+                return (
+                  <button
+                    key={ing.code}
+                    type="button"
+                    onClick={() => toggleIngredient(ing.code)}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                      selected
+                        ? 'border-[#C2572B] bg-[#C2572B] text-white'
+                        : 'border-[#DCD7CE] bg-white text-[#4A453E] hover:border-[#C2572B]/50'
+                    }`}
+                  >
+                    <span>{ing.name}</span>
+                    <span
+                      className={
+                        selected ? 'text-white/80' : 'text-[#8A8378]'
+                      }
+                    >
+                      ({ing.stockQuantity} {ing.unit})
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* Chọn ảnh món ăn từ thư viện có sẵn hoặc URL */}
         <div className="space-y-2.5 pt-2 border-t border-[#E6E2DC]">

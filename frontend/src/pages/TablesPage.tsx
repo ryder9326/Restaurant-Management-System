@@ -453,6 +453,10 @@ export function TablesPage() {
                 />
               ))}
             </div>
+          ) : visibleAreas.length === 0 ? (
+            <div className="rounded-xl border border-[#E6E2DC] bg-white p-10 text-center text-sm text-[#6E675E]">
+              Chưa có bàn ăn nào trong khu vực đang chọn.
+            </div>
           ) : (
             visibleAreas.map((group) => (
               <section
@@ -909,10 +913,6 @@ export function TablesPage() {
                     )}
                   </>
                 )}
-              </div>
-
-              <div className="border-t border-[#E6E2DC] bg-[#FAF9F7] px-5 py-2.5 text-[11px] font-mono text-[#6E675E]">
-                GET / PATCH /api/tables/{selectedTable.id}
               </div>
             </>
           )}

@@ -11,6 +11,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.client.RestClientException;
@@ -52,6 +53,14 @@ public class ChatServiceImpl implements ChatService {
 
     @Override
     public ChatResponseDTO chat(ChatRequestDTO request) {
+        if (!StringUtils.hasText(apiKey)) {
+            log.warn("Yêu cầu /chat bị bỏ qua vì GEMINI_API_KEY chưa được cấu hình");
+            throw new ChatException(
+                    "Trợ lý AI hiện chưa được cấu hình GEMINI_API_KEY trên máy chủ.",
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    null
+            );
+        }
 
         // 1. Lấy danh sách món ăn từ MySQL
         List<ThucDonDTO> menuItems = menuOrderService

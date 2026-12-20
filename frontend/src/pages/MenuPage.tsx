@@ -34,6 +34,7 @@ const CATEGORY_FILTER_OPTIONS: { value: CategoryFilter; label: string }[] = [
   { value: 'ALL', label: 'Tất cả' },
   { value: MenuCategory.APPETIZER, label: MENU_CATEGORY_LABELS[MenuCategory.APPETIZER] },
   { value: MenuCategory.MAIN_COURSE, label: MENU_CATEGORY_LABELS[MenuCategory.MAIN_COURSE] },
+  { value: MenuCategory.SOUP_HOTPOT, label: MENU_CATEGORY_LABELS[MenuCategory.SOUP_HOTPOT] },
   { value: MenuCategory.DRINK, label: MENU_CATEGORY_LABELS[MenuCategory.DRINK] },
   { value: MenuCategory.DESSERT, label: MENU_CATEGORY_LABELS[MenuCategory.DESSERT] },
 ];
@@ -212,21 +213,21 @@ export function MenuPage() {
           <p className="font-display text-xl font-bold text-[#1F1D1A] tabular-nums">
             {loading ? '—' : items.length}
           </p>
-          <p className="text-xs text-[#7A7268]">4 danh mục ẩm thực Việt</p>
+          <p className="text-xs text-[#7A7268]">5 danh mục ẩm thực Việt</p>
         </div>
         <div className="px-5 py-4 space-y-1">
           <p className="text-xs font-medium text-[#6E675E]">Còn hàng</p>
           <p className="font-display text-xl font-bold text-[#15803D] tabular-nums">
             {loading ? '—' : availableCount}
           </p>
-          <p className="text-xs text-[#7A7268]">Trạng thái AVAILABLE</p>
+          <p className="text-xs text-[#7A7268]">Món đang mở bán</p>
         </div>
         <div className="px-5 py-4 space-y-1">
           <p className="text-xs font-medium text-[#6E675E]">Hết nguyên liệu</p>
           <p className="font-display text-xl font-bold text-[#B91C1C] tabular-nums">
             {loading ? '—' : outOfStockCount}
           </p>
-          <p className="text-xs text-[#7A7268]">Trạng thái OUT_OF_STOCK</p>
+          <p className="text-xs text-[#7A7268]">Tạm khóa trên màn hình gọi món</p>
         </div>
         <div className="px-5 py-4 space-y-1">
           <p className="text-xs font-medium text-[#6E675E]">Đơn giá trung bình</p>
@@ -359,24 +360,24 @@ export function MenuPage() {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-[#E6E2DC] bg-[#FAF9F7] text-xs font-semibold text-[#5E5850]">
-                  <th scope="col" className="px-5 py-3 whitespace-nowrap">
+                  <th scope="col" className="px-4 py-3 whitespace-nowrap">
                     Món ăn
                   </th>
-                  <th scope="col" className="px-5 py-3 whitespace-nowrap">
+                  <th scope="col" className="px-4 py-3 whitespace-nowrap">
                     Danh mục
                   </th>
                   <th
                     scope="col"
-                    className="px-5 py-3 text-right whitespace-nowrap"
+                    className="px-4 py-3 text-right whitespace-nowrap"
                   >
                     Giá tiền
                   </th>
-                  <th scope="col" className="px-5 py-3 whitespace-nowrap">
+                  <th scope="col" className="px-4 py-3 whitespace-nowrap">
                     Trạng thái
                   </th>
                   <th
                     scope="col"
-                    className="px-5 py-3 text-right whitespace-nowrap"
+                    className="px-4 py-3 text-right whitespace-nowrap"
                   >
                     Thao tác
                   </th>
@@ -408,9 +409,9 @@ export function MenuPage() {
                       key={item.id}
                       className="transition-colors hover:bg-[#FAF9F7]"
                     >
-                      <td className="px-5 py-3">
-                        <div className="flex items-center gap-3.5 min-w-[260px]">
-                          <div className="h-12 w-16 shrink-0 overflow-hidden rounded-lg border border-[#E6E2DC]">
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-3 min-w-[200px]">
+                          <div className="h-11 w-14 shrink-0 overflow-hidden rounded-lg border border-[#E6E2DC]">
                             <DishImage
                               src={item.imageUrl}
                               alt={item.name}
@@ -422,7 +423,7 @@ export function MenuPage() {
                             <p className="font-medium text-[#1F1D1A] truncate">
                               {item.name}
                             </p>
-                            <p className="mt-0.5 text-xs text-[#6E675E] truncate max-w-[320px]">
+                            <p className="mt-0.5 text-xs text-[#6E675E] truncate max-w-[230px]">
                               <span className="font-mono">{item.sku}</span>
                               <span aria-hidden="true"> · </span>
                               <span>{item.unit}</span>
@@ -432,13 +433,13 @@ export function MenuPage() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-5 py-3 whitespace-nowrap text-[#4A453E]">
+                      <td className="px-4 py-3 whitespace-nowrap text-[#4A453E]">
                         {MENU_CATEGORY_LABELS[item.category]}
                       </td>
-                      <td className="px-5 py-3 text-right font-semibold tabular-nums text-[#1F1D1A] whitespace-nowrap">
+                      <td className="px-4 py-3 text-right font-semibold tabular-nums text-[#1F1D1A] whitespace-nowrap">
                         {formatVnd(item.priceVnd)}
                       </td>
-                      <td className="px-5 py-3 whitespace-nowrap">
+                      <td className="px-4 py-3 whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => handleToggleAvailability(item)}
@@ -448,7 +449,7 @@ export function MenuPage() {
                           {MENU_STATUS_LABELS[item.status]}
                         </button>
                       </td>
-                      <td className="px-5 py-3 text-right whitespace-nowrap">
+                      <td className="px-4 py-3 text-right whitespace-nowrap">
                         <div className="inline-flex items-center justify-end gap-1.5">
                           <button
                             type="button"
@@ -583,9 +584,6 @@ export function MenuPage() {
         <div className="flex items-center justify-between border-t border-[#E6E2DC] bg-[#FAF9F7] px-5 py-3 text-xs text-[#6E675E]">
           <span className="tabular-nums">
             Hiển thị {filteredItems.length} / {items.length} món ăn
-          </span>
-          <span className="font-mono hidden sm:inline">
-            GET / POST / PUT / PATCH / DELETE /api/menu-items
           </span>
         </div>
       </section>
