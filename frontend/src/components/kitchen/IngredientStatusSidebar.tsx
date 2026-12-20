@@ -93,8 +93,8 @@ export function IngredientStatusSidebar({
           </span>
         </div>
         <p className="text-[11px] text-[#6E675E] leading-relaxed">
-          Cập nhật trạng thái <span className="font-mono">OUT_OF_STOCK</span> sẽ
-          tự động khóa món trên màn hình gọi món (POS) của Nhân viên.
+          Khi báo hết nguyên liệu, màn hình gọi món (POS) của Nhân viên sẽ tự
+          động khóa món đó.
         </p>
       </div>
 

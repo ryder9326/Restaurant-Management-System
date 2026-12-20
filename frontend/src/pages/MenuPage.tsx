@@ -220,14 +220,14 @@ export function MenuPage() {
           <p className="font-display text-xl font-bold text-[#15803D] tabular-nums">
             {loading ? '—' : availableCount}
           </p>
-          <p className="text-xs text-[#7A7268]">Trạng thái AVAILABLE</p>
+          <p className="text-xs text-[#7A7268]">Món đang mở bán</p>
         </div>
         <div className="px-5 py-4 space-y-1">
           <p className="text-xs font-medium text-[#6E675E]">Hết nguyên liệu</p>
           <p className="font-display text-xl font-bold text-[#B91C1C] tabular-nums">
             {loading ? '—' : outOfStockCount}
           </p>
-          <p className="text-xs text-[#7A7268]">Trạng thái OUT_OF_STOCK</p>
+          <p className="text-xs text-[#7A7268]">Tạm khóa trên màn hình gọi món</p>
         </div>
         <div className="px-5 py-4 space-y-1">
           <p className="text-xs font-medium text-[#6E675E]">Đơn giá trung bình</p>

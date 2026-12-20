@@ -62,15 +62,15 @@ INSERT INTO `thucdon` (`MaMon`, `TenMon`, `MoTa`, `GiaBan`, `TrangThaiMon`) VALU
 
 -- 7. Dữ liệu Nguyên liệu
 INSERT INTO `nguyenlieu` VALUES
-('NL01','Thịt bò Kobe','Kg',12.50,'2026-11-15','NV06'),
-('NL02','Gà đồi tươi','Con',25.00,'2026-11-05','NV06'),
+('NL01','Thịt bò Kobe','Kg',12.50,'2027-12-31','NV06'),
+('NL02','Gà đồi tươi','Con',25.00,'2027-12-31','NV06'),
 ('NL03','Gạo ST25','Kg',150.00,'2027-05-01','NV07'),
 ('NL04','Bột cà ri Nhật Bản','Hộp',40.00,'2027-08-15','NV07'),
-('NL05','Thịt ba chỉ lợn','Kg',30.00,'2026-11-04','NV06'),
-('NL06','Hải sản tổng hợp (Tôm, Mực)','Kg',35.00,'2026-11-04','NV06'),
-('NL07','Cá ngừ đại dương','Kg',10.00,'2026-11-06','NV06'),
-('NL08','Rau xà lách Đà Lạt','Kg',15.00,'2026-11-03','NV07'),
-('NL09','Dưa hấu Long An','Quả',30.00,'2026-11-10','NV07'),
+('NL05','Thịt ba chỉ lợn','Kg',30.00,'2027-12-31','NV06'),
+('NL06','Hải sản tổng hợp (Tôm, Mực)','Kg',35.00,'2027-12-31','NV06'),
+('NL07','Cá ngừ đại dương','Kg',10.00,'2027-12-31','NV06'),
+('NL08','Rau xà lách Đà Lạt','Kg',15.00,'2027-12-31','NV07'),
+('NL09','Dưa hấu Long An','Quả',30.00,'2027-12-31','NV07'),
 ('NL10','Bia Heineken','Thùng',60.00,'2027-10-01','NV01');
 
 -- 8. Dữ liệu Cung cấp nguyên liệu
