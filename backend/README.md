@@ -1,6 +1,6 @@
 # Backend - Restaurant Management System
 
-Ứng dụng REST API quản lý nghiệp vụ nhà hàng, được xây dựng bằng **Java 21**, **Spring Boot 3.5.7** và **MySQL**. Hệ thống sử dụng Spring Security và JWT để xác thực, phân quyền người dùng. Ngoài các chức năng quản lý nhà hàng, dự án còn tích hợp chatbot AI sử dụng Google Gemini nhằm hỗ trợ nhân viên tra cứu thông tin thực đơn.
+Ứng dụng REST API quản lý nghiệp vụ nhà hàng, được xây dựng bằng **Java 21**, **Spring Boot 3.5.7** và **MySQL**. Hệ thống sử dụng Spring Security và JWT để xác thực, phân quyền người dùng. Ngoài các chức năng quản lý nhà hàng, dự án còn tích hợp chatbot AI sử dụng Groq API nhằm hỗ trợ nhân viên tra cứu thông tin và thống kê hoạt động kinh doanh.
 
 ## 1. Công nghệ sử dụng
 
@@ -10,7 +10,7 @@
 - **ORM:** Spring Data JPA, Hibernate.
 - **Bảo mật:** Spring Security, JWT.
 - **Database Migration:** Flyway.
-- **AI Chatbot:** Google Gemini API.
+- **AI Chatbot:** Groq API.
 - **API Documentation:** Swagger UI.
 - **Build Tool:** Maven.
 
@@ -24,7 +24,7 @@ Mã nguồn nằm trong `src/main/java/restaurant` và được chia theo các p
 - `modules/billing`: Quản lý hóa đơn, giảm giá, thanh toán và thống kê.
 - `modules/hr`: Quản lý nhân viên và ca làm việc.
 - `modules/inventory`: Quản lý nguyên liệu và cơ sở vật chất.
-- `modules/chatbot`: Xử lý yêu cầu và tích hợp chatbot AI với Google Gemini.
+- `modules/chatbot`: Xử lý yêu cầu và tích hợp chatbot AI với Groq API.
 - `common`: Cấu hình chung, bảo mật, phản hồi API và xử lý lỗi.
 
 Trong mỗi phân hệ, luồng xử lý chính là:
@@ -41,34 +41,59 @@ Mapper đảm nhiệm việc chuyển đổi giữa Entity và DTO. Các thành 
 
 ## 3. Chức năng chatbot AI
 
-Dự án tích hợp chatbot AI sử dụng **Google Gemini API**, cho phép nhân viên đặt câu hỏi bằng ngôn ngữ tự nhiên để tra cứu thông tin thực đơn.
+Dự án tích hợp chatbot AI sử dụng **Groq API**, cho phép nhân viên đặt câu hỏi bằng ngôn ngữ tự nhiên để tra cứu thông tin và thống kê hoạt động kinh doanh của nhà hàng.
 
-### Các chức năng hiện tại
+### 3.1. Các chức năng
+
+**Tra cứu thực đơn:**
 
 - Tra cứu danh sách món ăn trong thực đơn.
-- Tra cứu giá của từng món ăn.
-- Xem thông tin và mô tả món ăn.
-- Kiểm tra các món đang kinh doanh hoặc đã ngừng kinh doanh.
-- Tìm kiếm và gợi ý món ăn theo mức giá.
-- Hỗ trợ lựa chọn món ăn dựa trên thông tin thực đơn hiện có.
+- Xem giá bán và thông tin món ăn.
+- Kiểm tra trạng thái kinh doanh của món ăn.
+- Tìm kiếm, so sánh và gợi ý món ăn theo mức giá.
 
-### Cách hoạt động
+**Tra cứu bàn ăn:**
 
-Chatbot được xử lý hoàn toàn thông qua Backend. Frontend không gọi trực tiếp Google Gemini API.
+- Xem danh sách bàn trong nhà hàng.
+- Kiểm tra tình trạng sử dụng của bàn.
+- Tra cứu khu vực và sức chứa của từng bàn.
+- Tìm các bàn còn trống, đã đặt trước hoặc đang phục vụ.
+
+**Thống kê món ăn:**
+
+- Tra cứu danh sách món ăn bán chạy.
+- Xác định món có số lượng bán ra cao nhất dựa trên dữ liệu hóa đơn.
+
+**Thống kê doanh thu:**
+
+- Tra cứu doanh thu theo khu vực.
+- Hỗ trợ giải thích số liệu thống kê dựa trên dữ liệu hệ thống hiện có.
+
+Chatbot chỉ hỗ trợ các câu hỏi liên quan đến hoạt động nhà hàng. Đối với câu hỏi kiến thức chung hoặc không thuộc phạm vi nghiệp vụ, chatbot sẽ từ chối lịch sự.
+
+### 3.2. Cách hoạt động
+
+Chatbot được xử lý hoàn toàn thông qua Backend. Frontend không gọi trực tiếp Groq API và không tiếp xúc với API Key.
 
 Luồng xử lý:
 
-`Frontend → ChatController → ChatService → MenuOrderService → MySQL`
+`Frontend → ChatController → ChatService → Các Service nghiệp vụ → MySQL`
+
+Backend sử dụng các service hiện có để truy xuất dữ liệu:
+
+- `MenuOrderService`: Lấy thông tin thực đơn.
+- `ReservationService`: Lấy thông tin bàn ăn.
+- `BillingAndAnalyticsService`: Lấy thống kê món bán chạy và doanh thu theo khu vực.
 
 Quy trình hoạt động:
 
-1. Frontend gửi câu hỏi của người dùng đến API chatbot.
-2. Backend tiếp nhận yêu cầu và lấy dữ liệu thực đơn từ database.
-3. Backend gửi câu hỏi cùng dữ liệu thực đơn đến Google Gemini API.
-4. Gemini phân tích thông tin và tạo câu trả lời.
-5. Backend nhận kết quả và trả về cho Frontend.
+1. Frontend gửi câu hỏi của nhân viên đến API chatbot.
+2. Backend tiếp nhận yêu cầu và truy xuất dữ liệu từ các phân hệ nghiệp vụ.
+3. Backend chuyển dữ liệu nhà hàng cùng câu hỏi thành nội dung đầu vào cho Groq API.
+4. Mô hình AI phân tích câu hỏi, đối chiếu dữ liệu được cung cấp và tạo câu trả lời.
+5. Backend nhận kết quả và trả về Frontend để hiển thị.
 
-Chatbot sử dụng dữ liệu từ hệ thống để trả lời, không trực tiếp thực hiện các thao tác thêm, sửa hoặc xóa dữ liệu trong database.
+Chatbot sử dụng dữ liệu từ hệ thống để trả lời, không trực tiếp thực hiện các thao tác thêm, sửa hoặc xóa dữ liệu trong database. Các nghiệp vụ truy xuất và thống kê vẫn được xử lý bởi những service tương ứng trong Backend.
 
 ## 4. Cài đặt và chạy Backend
 
@@ -106,7 +131,7 @@ Dự án sử dụng các biến môi trường để quản lý thông tin bả
 | `JWT_SECRET` | Khóa bí mật dùng để tạo và xác thực JWT Token. |
 | `DB_USERNAME` | Tên người dùng MySQL (mặc định là `root`). |
 | `DB_PASSWORD` | Mật khẩu kết nối MySQL. |
-| `GEMINI_API_KEY` | API Key dùng để kết nối Google Gemini cho chức năng chatbot. |
+| `GROQ_API_KEY` | API Key dùng để kết nối Groq cho chức năng chatbot. |
 
 **Cấu hình trên IntelliJ IDEA:**
 
@@ -116,23 +141,25 @@ Dự án sử dụng các biến môi trường để quản lý thông tin bả
 4. Thêm các biến môi trường sau:
 
 ```text
-JWT_SECRET=your_base64_jwt_secret;DB_USERNAME=root;DB_PASSWORD=your_database_password;GEMINI_API_KEY=your_gemini_api_key
+JWT_SECRET=your_base64_jwt_secret;DB_USERNAME=root;DB_PASSWORD=your_database_password;GROQ_API_KEY=your_groq_api_key
 ```
 
 Thay các giá trị mẫu bằng thông tin tương ứng trên máy cá nhân.
 
-**Lấy Gemini API Key:**
+**Lấy Groq API Key:**
 
-1. Truy cập [Google AI Studio](https://aistudio.google.com/apikey).
-2. Đăng nhập bằng tài khoản Google.
+1. Truy cập [Groq Console](https://console.groq.com/keys).
+2. Đăng nhập hoặc tạo tài khoản Groq.
 3. Tạo API Key mới.
-4. Sao chép API Key và cấu hình vào biến môi trường `GEMINI_API_KEY`.
+4. Sao chép API Key và cấu hình vào biến môi trường `GROQ_API_KEY`.
 
-Model Gemini hiện được cấu hình trong `application.properties`:
+Model Groq được cấu hình trong `application.properties`:
 
 ```properties
-gemini.api.model=gemini-3.8-flash
+groq.api.model=your_groq_model
 ```
+
+Thay `your_groq_model` bằng tên model Groq đang được dự án sử dụng. Không đưa API Key trực tiếp vào mã nguồn hoặc commit API Key lên GitHub.
 
 ### 4.4. Cấu hình Maven
 
@@ -179,7 +206,6 @@ Mật khẩu tài khoản mẫu `123456` được lưu dưới dạng BCrypt đ�
 Các API nghiệp vụ yêu cầu JWT Bearer Token, ngoại trừ endpoint đăng nhập và làm mới token. Quyền truy cập được cấu hình trong `common/security/SecurityConfig.java`.
 
 Phản hồi thành công sử dụng `ApiResponse`. Các lỗi nghiệp vụ và lỗi validation được chuẩn hóa tại `common/exception/GlobalExceptionHandler.java`.
-
 
 ## 6. Quy ước khi phát triển
 
