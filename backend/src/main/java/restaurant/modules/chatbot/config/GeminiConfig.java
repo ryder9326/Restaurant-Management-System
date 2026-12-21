@@ -17,8 +17,11 @@ public class GeminiConfig {
         SimpleClientHttpRequestFactory requestFactory =
                 new SimpleClientHttpRequestFactory();
 
-        requestFactory.setConnectTimeout(Duration.ofSeconds(10));
-        requestFactory.setReadTimeout(Duration.ofSeconds(90));
+        // Thời gian thiết lập kết nối
+        requestFactory.setConnectTimeout(Duration.ofSeconds(15));
+
+        // Thời gian tối đa chờ Gemini trả dữ liệu
+        requestFactory.setReadTimeout(Duration.ofSeconds(120));
 
         return builder
                 .baseUrl("https://generativelanguage.googleapis.com")
