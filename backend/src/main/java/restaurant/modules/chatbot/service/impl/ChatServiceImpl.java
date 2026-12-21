@@ -13,8 +13,8 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 import restaurant.modules.chatbot.dto.ChatRequestDTO;
 import restaurant.modules.chatbot.dto.ChatResponseDTO;
 import restaurant.modules.chatbot.exception.ChatException;
@@ -33,31 +33,31 @@ public class ChatServiceImpl implements ChatService {
 
     private static final int MAX_ATTEMPTS = 2;
 
-    private final RestClient geminiRestClient;
+    private final RestClient groqRestClient;
     private final MenuOrderService menuOrderService;
     private final ObjectMapper objectMapper;
 
     public ChatServiceImpl(
-            RestClient geminiRestClient,
+            RestClient groqRestClient,
             MenuOrderService menuOrderService,
             ObjectMapper objectMapper
     ) {
-        this.geminiRestClient = geminiRestClient;
+        this.groqRestClient = groqRestClient;
         this.menuOrderService = menuOrderService;
         this.objectMapper = objectMapper;
     }
 
-    @Value("${gemini.api.key}")
+    @Value("${groq.api.key}")
     private String apiKey;
 
-    @Value("${gemini.api.model}")
+    @Value("${groq.api.model}")
     private String model;
 
     @Override
     public ChatResponseDTO chat(ChatRequestDTO request) {
 
         if (!StringUtils.hasText(apiKey)) {
-            log.warn("GEMINI_API_KEY chưa được cấu hình");
+            log.warn("GROQ_API_KEY chưa được cấu hình");
 
             throw new ChatException(
                     "Trợ lý AI hiện chưa được cấu hình.",
@@ -135,29 +135,27 @@ public class ChatServiceImpl implements ChatService {
                 %s
                 """.formatted(menuJson, request.getMessage());
 
-        // 4. Tạo request gửi Gemini
+        // 4. Tạo request gửi Groq
         Map<String, Object> requestBody = Map.of(
-                "contents", List.of(
+                "model", model,
+                "messages", List.of(
                         Map.of(
-                                "parts", List.of(
-                                        Map.of("text", prompt)
-                                )
+                                "role", "user",
+                                "content", prompt
                         )
                 ),
-                "generationConfig", Map.of(
-                        "maxOutputTokens", 512,
-                        "temperature", 0.3
-                )
+                "max_completion_tokens", 512,
+                "temperature", 0.3
         );
 
-        // 5. Gọi Gemini và ghi nhận thời gian xử lý
-        JsonNode response = callGemini(requestBody);
+        // 5. Gọi Groq và ghi nhận thời gian xử lý
+        JsonNode response = callGroq(requestBody);
 
         // 6. Kiểm tra câu trả lời
-        JsonNode candidates = response.path("candidates");
+        JsonNode choices = response.path("choices");
 
-        if (!candidates.isArray() || candidates.isEmpty()) {
-            log.warn("Gemini không trả về candidates hợp lệ");
+        if (!choices.isArray() || choices.isEmpty()) {
+            log.warn("Groq không trả về choices hợp lệ");
 
             throw new ChatException(
                     "Hệ thống chưa tạo được câu trả lời. Vui lòng thử lại.",
@@ -166,15 +164,13 @@ public class ChatServiceImpl implements ChatService {
             );
         }
 
-        JsonNode textNode = candidates
+        JsonNode textNode = choices
                 .path(0)
-                .path("content")
-                .path("parts")
-                .path(0)
-                .path("text");
+                .path("message")
+                .path("content");
 
         if (!textNode.isTextual() || textNode.asText().isBlank()) {
-            log.warn("Gemini trả về nội dung rỗng hoặc không hợp lệ");
+            log.warn("Groq trả về nội dung rỗng hoặc không hợp lệ");
 
             throw new ChatException(
                     "Hệ thống chưa tạo được câu trả lời. Vui lòng thử lại.",
@@ -187,7 +183,7 @@ public class ChatServiceImpl implements ChatService {
         return new ChatResponseDTO(textNode.asText());
     }
 
-    private JsonNode callGemini(Map<String, Object> requestBody) {
+    private JsonNode callGroq(Map<String, Object> requestBody) {
 
         for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
 
@@ -195,17 +191,14 @@ public class ChatServiceImpl implements ChatService {
 
             try {
                 log.info(
-                        "Gọi Gemini API, model: {}, lần thử: {}",
+                        "Gọi Groq API, model: {}, lần thử: {}",
                         model,
                         attempt
                 );
 
-                JsonNode response = geminiRestClient.post()
-                        .uri(
-                                "/v1beta/models/{model}:generateContent",
-                                model
-                        )
-                        .header("x-goog-api-key", apiKey)
+                JsonNode response = groqRestClient.post()
+                        .uri("/v1/chat/completions")
+                        .header("Authorization", "Bearer " + apiKey)
                         .contentType(MediaType.APPLICATION_JSON)
                         .body(requestBody)
                         .retrieve()
@@ -215,13 +208,13 @@ public class ChatServiceImpl implements ChatService {
                         / 1_000_000;
 
                 log.info(
-                        "Gemini phản hồi thành công sau {} ms",
+                        "AI phản hồi thành công sau {} ms",
                         elapsed
                 );
 
                 if (response == null) {
                     throw new ChatException(
-                            "Gemini không trả về dữ liệu.",
+                            "Hệ thống chưa nhận được dữ liệu phản hồi.",
                             HttpStatus.BAD_GATEWAY,
                             null
                     );
@@ -234,7 +227,7 @@ public class ChatServiceImpl implements ChatService {
                 int status = e.getStatusCode().value();
 
                 log.error(
-                        "Gemini trả về HTTP {}, lần thử: {}, nội dung lỗi: {}",
+                        "AI trả về HTTP {}, lần thử: {}, nội dung lỗi: {}",
                         status,
                         attempt,
                         e.getResponseBodyAsString()
@@ -242,7 +235,7 @@ public class ChatServiceImpl implements ChatService {
 
                 // 503: Thử lại một lần vì dịch vụ có thể quá tải tạm thời
                 if (status == 503 && attempt < MAX_ATTEMPTS) {
-                    log.warn("Gemini tạm thời quá tải, thử lại sau 2 giây");
+                    log.warn("Hệ thống AI tạm thời quá tải, thử lại sau 2 giây");
 
                     try {
                         Thread.sleep(2000);
@@ -283,7 +276,7 @@ public class ChatServiceImpl implements ChatService {
 
             } catch (RestClientException e) {
 
-                log.error("Lỗi kết nối Gemini API", e);
+                log.error("Lỗi kết nối đến hệ thống AI", e);
 
                 throw new ChatException(
                         "Không thể kết nối đến hệ thống AI. Vui lòng thử lại.",
