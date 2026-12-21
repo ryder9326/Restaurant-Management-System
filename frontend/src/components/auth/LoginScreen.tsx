@@ -7,7 +7,7 @@ import {
   Loader2,
   UtensilsCrossed,
 } from 'lucide-react';
-import { LOGIN_HERO_IMAGE } from '../../mocks';
+import { LOGIN_HERO_IMAGE } from '../../utils/assets';
 import { authService } from '../../services';
 import { LoginResponse } from '../../types';
 

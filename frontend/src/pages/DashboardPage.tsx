@@ -26,7 +26,6 @@ import {
 } from 'recharts';
 import { ReportPrintPreviewModal } from '../components/reports/ReportPrintPreviewModal';
 import { useAsyncData } from '../hooks/useAsyncData';
-import { REPORT_REFERENCE_TODAY } from '../mocks';
 import { reportService } from '../services';
 import { MenuCategory, RevenueDatePreset, RevenueReport } from '../types';
 import {
@@ -37,6 +36,11 @@ import {
 } from '../utils';
 
 type ChartStyle = 'bar' | 'line';
+
+const now = new Date();
+const REPORT_REFERENCE_TODAY = `${now.getFullYear()}-${String(
+  now.getMonth() + 1
+).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
 const DATE_PRESETS: { value: RevenueDatePreset; label: string }[] = [
   { value: 'TODAY', label: 'Hôm nay' },
