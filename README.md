@@ -11,7 +11,7 @@ Hệ thống quản lý vận hành nhà hàng Full-Stack (**Đặt bàn · Gọ
 
 | Lớp | Công nghệ chính |
 |---|---|
-| **Backend** | Java 21, Spring Boot 3.5.7, Spring Data JPA (Hibernate), Spring Security + JWT (`jjwt`), Flyway, OpenAPI / Swagger, Google Gemini API |
+| **Backend** | Java 21, Spring Boot 3.5.7, Spring Data JPA (Hibernate), Spring Security + JWT (`jjwt`), Flyway, OpenAPI / Swagger, Groq API |
 | **Database** | MySQL 8.4 (`quanlynhahang`, 24 bảng quan hệ, charset `utf8mb4_unicode_ci`) — hỗ trợ cả Local/Docker & Cloud MySQL |
 | **Frontend** | React 19, TypeScript, Vite 8, Tailwind CSS v4, Recharts, Lucide Icons, `react-markdown` |
 
@@ -184,18 +184,18 @@ Chạy `.\dev.ps1` (Windows) hoặc `./dev.sh` (macOS/Linux) như bình thườn
 
 #### 1. Bật Trợ lý AI nhà hàng
 
-Chatbot sử dụng **Google Gemini API** để hỗ trợ nhân viên tra cứu thông tin liên quan đến hoạt động nhà hàng.
+Chatbot sử dụng **Groq API** để hỗ trợ nhân viên tra cứu thông tin liên quan đến hoạt động nhà hàng.
 
-- Truy cập [Google AI Studio](https://aistudio.google.com/apikey).
-- Đăng nhập bằng tài khoản Google.
+- Truy cập [Groq Console](https://console.groq.com/keys).
+- Đăng nhập bằng tài khoản Groq.
 - Tạo API Key và cấu hình vào file `.env` ở thư mục gốc:
 
   ```env
-  GEMINI_API_KEY=your_gemini_api_key_here
-  GEMINI_API_MODEL=gemini-3.8-flash
+  GROQ_API_KEY=your_groq_api_key_here
+  GROQ_API_MODEL=your_groq_model
   ```
 
-Chatbot được xử lý ở Backend; Frontend chỉ gửi câu hỏi đến API của hệ thống, không trực tiếp sử dụng Gemini API Key.
+Chatbot được xử lý ở Backend; Frontend chỉ gửi câu hỏi đến API của hệ thống, không trực tiếp sử dụng Groq API Key.
 
 **Phạm vi hỗ trợ của chatbot:**
 
@@ -216,28 +216,28 @@ Chatbot được xử lý ở Backend; Frontend chỉ gửi câu hỏi đến AP
 
 ```text
 Frontend (ChatbotWidget)
-        |
-        v
+       |
+       v
 ChatController
-        |
-        v
+       |
+       v
 ChatService
-        |
-        +----> Service nghiệp vụ
-        |          |
-        |          v
-        |       Repository
-        |          |
-        |          v
-        |         MySQL
-        |
-        v
-Google Gemini API
-        |
-        v
+       |
+       +----> Service nghiệp vụ
+       |          |
+       |          v
+       |       Repository
+       |          |
+       |          v
+       |         MySQL
+       |
+       v
+Groq API
+       |
+       v
 ChatResponseDTO
-        |
-        v
+       |
+       v
 Frontend hiển thị câu trả lời
 ```
 
