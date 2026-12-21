@@ -39,7 +39,7 @@ Restaurant-Management-System/
 │       ├── context/             # RestaurantContext (đồng bộ trực tiếp mỗi 5s + focus tab)
 │       ├── hooks/               # useAsyncData (hỗ trợ auto-sync ngầm)
 │       ├── pages/               # Dashboard, Bàn, POS, Bếp, Thực đơn, Hóa đơn, Giảm giá, Nhân viên, Thùng rác
-│       ├── services/            # Kết nối trực tiếp REST API /api/v1 + services.test.ts
+│       ├── services/            # Kết nối trực tiếp REST API /api/v1
 │       └── utils/               # RBAC, tính tiền/VAT/giảm giá, FIFO bếp, thống kê CSV + unit tests
 ├── database/                    # Script SQL gốc (schema.sql, seed.sql)
 ├── docker-compose.yml           # MySQL 8.4 container (tự tạo DB quanlynhahang)
@@ -208,14 +208,7 @@ cd backend
 # 2. Frontend: TypeScript check, 19 unit tests & production build
 cd ..\frontend
 npm run lint
-npx tsx --test src/utils/*.test.ts
 npm run build
-```
-
-### Chạy kiểm thử tích hợp API thật (yêu cầu Backend + MySQL đang chạy)
-```powershell
-cd frontend
-npx tsx --test src/services/services.test.ts
 ```
 
 ---

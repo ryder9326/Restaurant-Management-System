@@ -17,9 +17,6 @@ npm run dev
 # Kiểm tra kiểu TypeScript
 npm run lint
 
-# Chạy toàn bộ unit & workflow tests
-npx tsx --test src/utils/*.test.ts src/services/services.test.ts
-
 # Build bản production
 npm run build
 ```
