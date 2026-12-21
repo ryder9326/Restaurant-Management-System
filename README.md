@@ -3,7 +3,6 @@
 Hệ thống quản lý vận hành nhà hàng Full-Stack (**Đặt bàn · Gọi món POS · Điều phối Bếp KDS · Thực đơn · Hóa đơn & Thanh toán VietQR · Mã giảm giá · Nhân sự · Thùng rác · Trợ lý AI nhà hàng**), được phát triển theo kiến trúc tách biệt Frontend SPA và Backend REST API, hỗ trợ **dùng chung Database Online** và **đồng bộ giao diện trực tiếp** giữa nhiều máy.
 
 - **Repository**: [https://github.com/ryder9326/Restaurant-Management-System](https://github.com/ryder9326/Restaurant-Management-System)
-- **Nhánh hiện tại**: `version-2` (hợp nhất đầy đủ tính năng từ `main` + chuẩn hóa DB/BE/FE, profile `online` cho Cloud MySQL, đồng bộ giao diện real-time, bộ test tự động và quy trình cài đặt nhanh).
 
 ---
 
@@ -65,7 +64,7 @@ Restaurant-Management-System/
 
 ## 4. Cách thức thiết lập & chạy ứng dụng
 
-### Bước 0: Clone dự án & chuyển sang nhánh `version-2`
+### Bước 0: Clone dự án
 
 ```bash
 git clone https://github.com/ryder9326/Restaurant-Management-System.git
