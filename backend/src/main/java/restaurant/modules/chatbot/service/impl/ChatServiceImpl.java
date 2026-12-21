@@ -259,10 +259,9 @@ public class ChatServiceImpl implements ChatService {
                     continue;
                 }
 
-                // 429: Không retry mù vì có thể đã hết quota
                 if (status == 429) {
                     throw new ChatException(
-                            "Gemini đang giới hạn số lượng yêu cầu hoặc đã hết quota. Vui lòng thử lại sau.",
+                            "Hệ thống hiện đang quá tải hoặc tạm thời không thể xử lý yêu cầu. Vui lòng thử lại sau.",
                             HttpStatus.TOO_MANY_REQUESTS,
                             e
                     );
@@ -270,7 +269,7 @@ public class ChatServiceImpl implements ChatService {
 
                 if (status == 503) {
                     throw new ChatException(
-                            "Gemini hiện vẫn đang quá tải sau khi thử kết nối lại. Vui lòng thử lại sau ít phút.",
+                            "Hệ thống hiện đang quá tải. Vui lòng thử lại sau.",
                             HttpStatus.SERVICE_UNAVAILABLE,
                             e
                     );
