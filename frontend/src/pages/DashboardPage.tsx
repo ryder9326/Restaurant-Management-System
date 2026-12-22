@@ -144,7 +144,7 @@ export function DashboardPage() {
     URL.revokeObjectURL(url);
 
     setExportNotice(
-      `Đã xuất file CSV báo cáo kỳ ${formatFullDateVi(report.startDate)} – ${formatFullDateVi(report.endDate)} (hỗ trợ tiếng Việt UTF-8).`
+      `Đã xuất file CSV báo cáo kỳ ${formatFullDateVi(report.startDate)} – ${formatFullDateVi(report.endDate)}.`
     );
   }
 
@@ -201,7 +201,7 @@ export function DashboardPage() {
                     Xuất file CSV (Excel)
                   </p>
                   <p className="text-xs text-[#6E675E]">
-                    Chuẩn UTF-8 BOM hiển thị tiếng Việt có dấu
+                    Mở trực tiếp bằng Microsoft Excel
                   </p>
                 </div>
               </button>
@@ -364,7 +364,6 @@ export function DashboardPage() {
               {report.totalInvoices.toLocaleString('vi-VN')}
             </p>
           )}
-          <p className="text-xs text-[#7A7268]">Hóa đơn đã thanh toán</p>
         </div>
 
         <div className="rounded-xl border border-[#E6E2DC] bg-white p-5 space-y-1.5">
@@ -378,7 +377,6 @@ export function DashboardPage() {
               {formatVnd(report.averageOrderValueVnd)}
             </p>
           )}
-          <p className="text-xs text-[#7A7268]">Doanh thu chia theo số hóa đơn</p>
         </div>
 
         <div className="rounded-xl border border-[#E6E2DC] bg-white p-5 space-y-1.5">

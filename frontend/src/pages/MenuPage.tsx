@@ -227,14 +227,12 @@ export function MenuPage() {
           <p className="font-display text-xl font-bold text-[#1F1D1A] tabular-nums">
             {loading ? '—' : activeItems.length}
           </p>
-          <p className="text-xs text-[#7A7268]">5 danh mục ẩm thực Việt</p>
         </div>
         <div className="px-5 py-4 space-y-1">
           <p className="text-xs font-medium text-[#6E675E]">Còn hàng</p>
           <p className="font-display text-xl font-bold text-[#15803D] tabular-nums">
             {loading ? '—' : availableCount}
           </p>
-          <p className="text-xs text-[#7A7268]">Món đang mở bán</p>
         </div>
         <div className="px-5 py-4 space-y-1">
           <p className="text-xs font-medium text-[#6E675E]">Hết nguyên liệu</p>
@@ -248,7 +246,6 @@ export function MenuPage() {
           <p className="font-display text-xl font-bold text-[#1F1D1A] tabular-nums">
             {loading ? '—' : formatVnd(averagePriceVnd)}
           </p>
-          <p className="text-xs text-[#7A7268]">Tính theo VNĐ</p>
         </div>
       </section>
 
@@ -568,7 +565,7 @@ export function MenuPage() {
                         </h2>
 
                         <p className="text-xs text-[#5E5850] leading-relaxed line-clamp-2">
-                          {item.description || 'Chưa có mô tả chi tiết cho món ăn này.'}
+                          {item.description || 'Chưa có mô tả.'}
                         </p>
                       </div>
 

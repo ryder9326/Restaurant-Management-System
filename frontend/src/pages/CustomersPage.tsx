@@ -147,8 +147,7 @@ export function CustomersPage() {
           </h1>
           <p className="text-sm text-[#5E5850] max-w-2xl leading-relaxed">
             Lưu trữ hồ sơ khách hàng, số điện thoại, ghi chú sở thích/dị ứng và
-            theo dõi trực tiếp lịch sử chi tiêu, mã giảm giá đã sử dụng từ cơ sở
-            dữ liệu.
+            theo dõi lịch sử chi tiêu, mã giảm giá đã sử dụng.
           </p>
         </div>
 
@@ -184,28 +183,24 @@ export function CustomersPage() {
           <p className="text-2xl font-bold text-[#1F1D1A] tabular-nums">
             {loading ? '—' : customers.length}
           </p>
-          <p className="text-xs text-[#7A7268]">Quản lý theo SĐT</p>
         </div>
         <div className="px-5 py-4 space-y-1">
           <p className="text-xs font-medium text-[#6E675E]">Đã từng thanh toán</p>
           <p className="text-2xl font-bold text-[#15803D] tabular-nums">
             {loading ? '—' : payingCustomersCount}
           </p>
-          <p className="text-xs text-[#7A7268]">Có hóa đơn đã tất toán</p>
         </div>
         <div className="px-5 py-4 space-y-1">
           <p className="text-xs font-medium text-[#6E675E]">Tổng chi tiêu</p>
           <p className="text-2xl font-bold text-[#9A3D18] tabular-nums">
             {loading ? '—' : formatVnd(totalSpentAll)}
           </p>
-          <p className="text-xs text-[#7A7268]">Cộng dồn hóa đơn đã trả</p>
         </div>
         <div className="px-5 py-4 space-y-1">
           <p className="text-xs font-medium text-[#6E675E]">Lượt dùng ưu đãi</p>
           <p className="text-2xl font-bold text-[#1F1D1A] tabular-nums">
             {loading ? '—' : totalVoucherUses}
           </p>
-          <p className="text-xs text-[#7A7268]">Ghi nhận theo mã KH</p>
         </div>
       </section>
 
@@ -261,9 +256,6 @@ export function CustomersPage() {
             className="h-10 w-full rounded-lg border border-[#DCD7CE] bg-white pl-9 pr-3 text-sm text-[#1F1D1A] placeholder:text-[#9A9186] focus:border-[#C2572B] focus:outline-none focus:ring-2 focus:ring-[#C2572B]/20"
           />
         </div>
-        <p className="text-xs text-[#6E675E] tabular-nums">
-          Tổng số: {customers.length} khách hàng
-        </p>
       </div>
 
       {/* Bảng khách hàng */}
@@ -374,7 +366,7 @@ export function CustomersPage() {
         subtitle={
           editingCustomer
             ? `Chỉnh sửa thông tin khách hàng ${editingCustomer.code}`
-            : 'Để trống Mã khách hàng để hệ thống tự cấp mã tăng dần từ cơ sở dữ liệu'
+            : 'Mã khách hàng sẽ được hệ thống tự động cấp khi lưu'
         }
         onClose={submitting ? () => undefined : () => setModalOpen(false)}
         maxWidthClass="max-w-md"
@@ -422,7 +414,7 @@ export function CustomersPage() {
               </label>
               <input
                 type="text"
-                value={editingCustomer ? (formState.code ?? '') : 'Tự tăng từ MySQL'}
+                value={editingCustomer ? (formState.code ?? '') : 'Tự động cấp'}
                 disabled
                 className={`${inputClass} font-mono disabled:bg-[#EFECE6] disabled:text-[#6E675E]`}
               />

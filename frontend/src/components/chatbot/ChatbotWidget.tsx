@@ -101,7 +101,7 @@ export function ChatbotWidget() {
       id: 1,
       role: 'assistant',
       content:
-        'Xin chào! Tôi là trợ lý AI quản lý nhà hàng. Tôi có thể hỗ trợ bạn tra cứu thông tin thực đơn và các hoạt động kinh doanh. Bạn cần hỗ trợ gì?',
+        'Xin chào! Tôi là trợ lý nhà hàng. Tôi có thể hỗ trợ tra cứu thực đơn và tình hình kinh doanh. Bạn cần giúp gì?',
     },
   ]);
 

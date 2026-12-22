@@ -215,7 +215,7 @@ export function EmployeeFormModal({
             />
             {isEditMode && (
               <p className="text-xs text-[#6E675E]">
-                Mã nhân viên là khóa định danh, không thể thay đổi sau khi tạo.
+                Mã nhân viên không thể thay đổi sau khi tạo.
               </p>
             )}
             {errors.employeeCode && (
@@ -321,7 +321,7 @@ export function EmployeeFormModal({
               htmlFor="emp-email"
               className="block text-sm font-medium text-[#1F1D1A]"
             >
-              Email 
+              Email
             </label>
             <input
               id="emp-email"

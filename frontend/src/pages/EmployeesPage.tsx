@@ -196,21 +196,18 @@ export function EmployeesPage() {
           <p className="font-display text-xl font-bold text-[#1F1D1A] tabular-nums">
             {loading ? '—' : visibleEmployees.length}
           </p>
-          <p className="text-xs text-[#7A7268]">Không gồm hồ sơ trong Thùng rác</p>
         </div>
         <div className="px-5 py-4 space-y-1">
           <p className="text-xs font-medium text-[#6E675E]">Đang làm việc</p>
           <p className="font-display text-xl font-bold text-[#15803D] tabular-nums">
             {loading ? '—' : activeCount}
           </p>
-          <p className="text-xs text-[#7A7268]">Đang trực ca / hoạt động</p>
         </div>
         <div className="px-5 py-4 space-y-1">
           <p className="text-xs font-medium text-[#6E675E]">Nghỉ phép</p>
           <p className="font-display text-xl font-bold text-[#B45309] tabular-nums">
             {loading ? '—' : onLeaveCount}
           </p>
-          <p className="text-xs text-[#7A7268]">Tạm nghỉ theo lịch</p>
         </div>
         <div className="px-5 py-4 space-y-1">
           <p className="text-xs font-medium text-[#6E675E]">
@@ -219,7 +216,6 @@ export function EmployeesPage() {
           <p className="font-display text-xl font-bold text-[#1F1D1A] tabular-nums">
             {loading ? '—' : formatVnd(totalPayrollVnd)}
           </p>
-          <p className="text-xs text-[#7A7268]">Đơn vị VNĐ</p>
         </div>
       </section>
 

@@ -507,7 +507,7 @@ export function TrashPage() {
         title="Xác nhận xóa vĩnh viễn"
         description={
           pendingDelete?.kind === 'MENU'
-            ? `Bạn có chắc muốn xóa vĩnh viễn món "${pendingDelete.item.name}" (${pendingDelete.item.sku}) khỏi cơ sở dữ liệu? Hành động này không thể hoàn tác.`
+            ? `Bạn có chắc muốn xóa vĩnh viễn món "${pendingDelete.item.name}" (${pendingDelete.item.sku})? Hành động này không thể hoàn tác.`
             : pendingDelete?.kind === 'EMPLOYEE'
               ? `Bạn có chắc muốn xóa vĩnh viễn hồ sơ nhân viên "${pendingDelete.item.fullName}" (${pendingDelete.item.employeeCode})? Hành động này không thể hoàn tác.`
               : ''

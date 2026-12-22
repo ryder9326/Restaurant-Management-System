@@ -50,7 +50,7 @@ export default function App() {
       if (!active) return;
       setUser(null);
       setSessionNotice(
-        'Phiên đăng nhập đã hết hạn hoặc máy chủ vừa khởi động lại. Vui lòng đăng nhập lại.'
+        'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
       );
     };
 

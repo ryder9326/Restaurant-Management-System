@@ -351,7 +351,7 @@ export function KitchenTicketCard({
         {order.status === OrderStatus.COMPLETED && (
           <div className="flex items-center justify-center gap-2 py-1 text-xs font-bold text-[#15803D]">
             <BellRing className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Phiếu đã hoàn thành · Sẵn sàng phục vụ ra bàn</span>
+            <span>Đã xong · Chờ phục vụ</span>
           </div>
         )}
       </div>

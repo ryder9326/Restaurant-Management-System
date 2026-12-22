@@ -166,7 +166,7 @@ export async function apiRequest<T>(
     });
   } catch {
     throw new Error(
-      `Không thể kết nối tới Backend (${API_BASE_URL}). Hãy kiểm tra Spring Boot đã chạy chưa.`
+      'Không thể kết nối tới máy chủ. Vui lòng kiểm tra kết nối mạng và thử lại.'
     );
   }
 

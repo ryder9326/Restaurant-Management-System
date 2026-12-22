@@ -1040,7 +1040,7 @@ export function TablesPage() {
                         {checkInNotFound && (
                           <div className="space-y-2.5">
                             <p className="text-[11px] font-medium text-[#92400E]">
-                              Chưa có hồ sơ cho SĐT này — nhập tên để tạo khách mới (mã tự tăng).
+                              Chưa có hồ sơ cho SĐT này — nhập tên để tạo khách mới.
                             </p>
                             <div className="space-y-1">
                               <label

@@ -741,8 +741,7 @@ export function OrdersPage() {
                   Chưa có món nào trong phiếu
                 </p>
                 <p className="text-xs text-[#7A7268]">
-                  Bấm nút &ldquo;Thêm&rdquo; ở danh sách món bên trái để bắt đầu
-                  lên đơn cho bàn.
+                  Chọn món ở danh sách bên trái để thêm vào phiếu.
                 </p>
               </div>
             ) : (

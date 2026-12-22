@@ -14,6 +14,7 @@ export interface ReceiptSnapshot {
   guestCount: number;
   cashReceivedVnd?: number;
   cashChangeVnd?: number;
+  isReprint?: boolean;
 }
 
 interface ThermalReceiptModalProps {
@@ -27,8 +28,14 @@ export function ThermalReceiptModal({
 }: ThermalReceiptModalProps) {
   if (!snapshot) return null;
 
-  const { invoice, items, guestCount, cashReceivedVnd, cashChangeVnd } =
-    snapshot;
+  const {
+    invoice,
+    items,
+    guestCount,
+    cashReceivedVnd,
+    cashChangeVnd,
+    isReprint = false,
+  } = snapshot;
   const activeItems = items.filter(
     (item) => item.status !== OrderItemStatus.CANCELLED
   );
@@ -210,8 +217,12 @@ export function ThermalReceiptModal({
     <>
       <Modal
         open={Boolean(snapshot)}
-        title="Hóa đơn thanh toán (Khổ in nhiệt K80)"
-        subtitle={`${invoice.tableName} đã tự động chuyển về trạng thái Trống.`}
+        title="Hóa đơn thanh toán"
+        subtitle={
+          isReprint
+            ? 'Bản in lại từ lịch sử thanh toán.'
+            : `${invoice.tableName} đã tự động chuyển về trạng thái Trống.`
+        }
         onClose={onClose}
         maxWidthClass="max-w-md"
         footer={
@@ -229,7 +240,7 @@ export function ThermalReceiptModal({
               className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#C2572B] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#A5451E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C2572B] cursor-pointer whitespace-nowrap"
             >
               <Printer className="h-4 w-4" aria-hidden="true" />
-              <span>In hóa đơn (K80)</span>
+              <span>In hóa đơn</span>
             </button>
           </>
         }

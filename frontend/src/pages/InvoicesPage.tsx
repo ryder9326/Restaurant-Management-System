@@ -1216,9 +1216,8 @@ export function InvoicesPage() {
                     </button>
 
                     <p className="text-[11px] text-[#6E675E] text-center leading-relaxed">
-                      Sau khi hoàn tất, hóa đơn khổ nhiệt K80 sẽ được mở để in
-                      và <strong>{activeOrder.tableName}</strong> tự động chuyển
-                      về Trống.
+                      Hoàn tất sẽ mở bản in hóa đơn và chuyển{' '}
+                      <strong>{activeOrder.tableName}</strong> về Trống.
                     </p>
                   </div>
                 </section>

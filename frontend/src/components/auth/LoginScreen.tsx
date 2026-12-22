@@ -98,8 +98,8 @@ export function LoginScreen({
             Vận hành nhà hàng mạch lạc từ sảnh đón khách đến căn bếp.
           </h2>
           <p className="text-sm leading-relaxed text-white/85">
-            Đồng bộ sơ đồ bàn, đơn gọi món, hàng đợi bếp và thanh toán VNĐ trên
-            nền tảng sẵn sàng tích hợp Java REST API.
+            Đồng bộ sơ đồ bàn, đơn gọi món, hàng đợi bếp và thanh toán VNĐ
+            trong một hệ thống thống nhất.
           </p>
           <div className="pt-2 border-t border-white/20 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-white/80">
             <span>Sơ đồ bàn</span>
@@ -194,7 +194,7 @@ export function LoginScreen({
                   name="password"
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
-                  placeholder="Nhập mật khẩu (mặc định: 123456)"
+                  placeholder="Nhập mật khẩu"
                   value={password}
                   onChange={(event) => {
                     setPassword(event.target.value);

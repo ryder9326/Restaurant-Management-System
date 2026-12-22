@@ -236,7 +236,7 @@ export function MenuItemFormModal({
             />
             {isEditMode && (
               <p className="text-xs text-[#6E675E]">
-                Mã món là khóa định danh, không thể thay đổi sau khi tạo.
+                Mã món không thể thay đổi sau khi tạo.
               </p>
             )}
             {errors.sku && (
@@ -510,7 +510,7 @@ export function MenuItemFormModal({
                 type="text"
                 value={form.imageUrl ?? ''}
                 onChange={(e) => updateField('imageUrl', e.target.value)}
-                placeholder="/src/assets/images/..."
+                placeholder="Nhập đường dẫn ảnh..."
                 className={`${inputBaseClass} font-mono text-xs border-[#DCD7CE] focus:border-[#C2572B]`}
               />
             </div>

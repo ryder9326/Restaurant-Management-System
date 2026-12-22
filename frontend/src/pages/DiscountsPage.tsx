@@ -260,28 +260,24 @@ export function DiscountsPage() {
           <p className="text-2xl font-bold text-[#1F1D1A] tabular-nums">
             {loading ? '—' : discounts.length}
           </p>
-          <p className="text-xs text-[#7A7268]">Toàn bộ chương trình</p>
         </div>
         <div className="px-5 py-4 space-y-1">
           <p className="text-xs font-medium text-[#6E675E]">Đang áp dụng</p>
           <p className="text-2xl font-bold text-[#15803D] tabular-nums">
             {loading ? '—' : activeCount}
           </p>
-          <p className="text-xs text-[#7A7268]">Có thể dùng khi thanh toán</p>
         </div>
         <div className="px-5 py-4 space-y-1">
           <p className="text-xs font-medium text-[#6E675E]">Đã hết hạn</p>
           <p className="text-2xl font-bold text-[#B91C1C] tabular-nums">
             {loading ? '—' : expiredCount}
           </p>
-          <p className="text-xs text-[#7A7268]">Ngừng hiệu lực tự động</p>
         </div>
         <div className="px-5 py-4 space-y-1">
           <p className="text-xs font-medium text-[#6E675E]">Tổng lượt đã dùng</p>
           <p className="text-2xl font-bold text-[#1F1D1A] tabular-nums">
             {loading ? '—' : totalUses}
           </p>
-          <p className="text-xs text-[#7A7268]">Cộng dồn toàn hệ thống</p>
         </div>
       </section>
 

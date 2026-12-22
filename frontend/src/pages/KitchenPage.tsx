@@ -335,8 +335,7 @@ export function KitchenPage() {
             </div>
 
             <p className="text-xs text-[#6E675E]">
-              Thứ tự: <strong className="text-[#1F1D1A]">Cũ nhất trước</strong>{' '}
-              (FIFO)
+              Thứ tự: <strong className="text-[#1F1D1A]">Cũ nhất trước</strong>
             </p>
           </div>
 

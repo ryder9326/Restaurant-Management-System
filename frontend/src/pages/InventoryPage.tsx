@@ -486,7 +486,7 @@ export function InventoryPage() {
                             </span>
                             {isExpired && (
                               <span className="text-[11px] font-medium text-[#B91C1C]">
-                                Đã quá hạn — cần gia hạn/nhập lô mới
+                                Đã quá hạn
                               </span>
                             )}
                             {isExpiring && (
