@@ -22,13 +22,7 @@ export const NAVIGATION_ITEMS: NavItemConfig[] = [
     section: 'Vận hành',
     allowedRoles: [UserRole.MANAGER, UserRole.STAFF],
   },
-  {
-    key: 'customers',
-    label: 'Khách hàng',
-    shortDescription: 'Quản lý hồ sơ khách hàng, số điện thoại, ghi chú và lịch sử chi tiêu.',
-    section: 'Vận hành',
-    allowedRoles: [UserRole.MANAGER, UserRole.STAFF],
-  },
+
   {
     key: 'orders',
     label: 'Đơn gọi món',
@@ -44,6 +38,20 @@ export const NAVIGATION_ITEMS: NavItemConfig[] = [
     allowedRoles: [UserRole.MANAGER, UserRole.CHEF],
   },
   {
+    key: 'invoices',
+    label: 'Hóa đơn & Thanh toán',
+    shortDescription: 'Tính tiền, áp dụng mã giảm giá, VAT và ghi nhận phương thức thanh toán.',
+    section: 'Vận hành',
+    allowedRoles: [UserRole.MANAGER, UserRole.STAFF],
+  },
+  {
+    key: 'customers',
+    label: 'Khách hàng',
+    shortDescription: 'Quản lý hồ sơ khách hàng, số điện thoại, ghi chú và lịch sử chi tiêu.',
+    section: 'Quản trị',
+    allowedRoles: [UserRole.MANAGER, UserRole.STAFF],
+  },
+  {
     key: 'menu',
     label: 'Thực đơn',
     shortDescription: 'Quản lý danh mục món ăn, đơn giá VNĐ và trạng thái còn món / tạm hết.',
@@ -57,13 +65,7 @@ export const NAVIGATION_ITEMS: NavItemConfig[] = [
     section: 'Quản trị',
     allowedRoles: [UserRole.MANAGER, UserRole.CHEF],
   },
-  {
-    key: 'invoices',
-    label: 'Hóa đơn & Thanh toán',
-    shortDescription: 'Tính tiền, áp dụng mã giảm giá, VAT và ghi nhận phương thức thanh toán.',
-    section: 'Quản trị',
-    allowedRoles: [UserRole.MANAGER, UserRole.STAFF],
-  },
+
   {
     key: 'discounts',
     label: 'Mã giảm giá',
