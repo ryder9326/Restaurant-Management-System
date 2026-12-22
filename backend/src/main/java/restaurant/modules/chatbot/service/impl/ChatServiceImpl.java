@@ -24,7 +24,10 @@ import restaurant.modules.reservation.service.ReservationService;
 
 import java.util.List;
 import java.util.Map;
-
+import java.math.BigDecimal;
+import java.time.format.DateTimeFormatter;
+import java.util.LinkedHashMap;
+import java.util.TreeMap;
 @Service
 public class ChatServiceImpl implements ChatService {
 
@@ -87,14 +90,50 @@ public class ChatServiceImpl implements ChatService {
             var bestSellingDishes =
                     billingAndAnalyticsService.getBestSellingDishes();
 
-            var revenueStats =
+                        var revenueStats =
                     billingAndAnalyticsService.getRevenueStatsByArea();
+
+            var paymentDetails =
+                    billingAndAnalyticsService.getAllPaymentDetails();
+
+            Map<String, BigDecimal> monthlyTotalMap = new TreeMap<>();
+            Map<String, Integer> monthlyCountMap = new TreeMap<>();
+            DateTimeFormatter monthFmt = DateTimeFormatter.ofPattern("yyyy-MM");
+
+            if (paymentDetails != null) {
+                for (var p : paymentDetails) {
+                    String st = p.getTrangThaiThanhToan();
+                    boolean isPaid = st != null && (
+                            st.equalsIgnoreCase("Đã thanh toán")
+                                    || st.equalsIgnoreCase("DA_THANH_TOAN")
+                    );
+                    if (!isPaid || p.getThoiGianTao() == null) {
+                        continue;
+                    }
+                    String monthKey = p.getThoiGianTao().format(monthFmt);
+                    BigDecimal base = p.getTongTien() != null ? p.getTongTien() : BigDecimal.ZERO;
+                    BigDecimal vat = p.getTienVat() != null ? p.getTienVat() : BigDecimal.ZERO;
+                    monthlyTotalMap.merge(monthKey, base.add(vat), BigDecimal::add);
+                    monthlyCountMap.merge(monthKey, 1, Integer::sum);
+                }
+            }
+
+            List<Map<String, Object>> monthlyRevenue = monthlyTotalMap.entrySet().stream()
+                    .map(entry -> {
+                        Map<String, Object> item = new LinkedHashMap<>();
+                        item.put("thang", entry.getKey());
+                        item.put("soHoaDonDaThanhToan", monthlyCountMap.getOrDefault(entry.getKey(), 0));
+                        item.put("tongDoanhThuVnd", entry.getValue());
+                        return item;
+                    })
+                    .toList();
 
             restaurantData = Map.of(
                     "thucDon", menuItems,
                     "banAn", tables,
                     "monBanChay", bestSellingDishes,
-                    "doanhThuTheoKhuVuc", revenueStats
+                    "doanhThuTheoKhuVuc", revenueStats,
+                    "doanhThuTheoThang", monthlyRevenue
             );
 
         } catch (Exception e) {
@@ -140,7 +179,7 @@ public class ChatServiceImpl implements ChatService {
         - Thực đơn: tên món, giá, mô tả, trạng thái kinh doanh.
         - Bàn ăn: mã bàn, khu vực, sức chứa, trạng thái sử dụng.
         - Món bán chạy: số lượng món đã bán.
-        - Doanh thu: thống kê theo khu vực.
+        - Doanh thu: thống kê theo khu vực và theo tháng (doanhThuTheoThang).
 
         QUY TẮC:
         1. Chỉ sử dụng dữ liệu nhà hàng được cung cấp, không tự bịa
@@ -154,8 +193,9 @@ public class ChatServiceImpl implements ChatService {
            DANG_PHUC_VU = Đang phục vụ;
            BAO_TRI = Đang bảo trì.
         5. Món bán chạy được xác định bằng TongSoLuongDaBan.
-        6. Doanh thu chỉ có dữ liệu theo khu vực. Không suy đoán
-           số liệu theo ngày, tháng hoặc năm.
+        6. Doanh thu có dữ liệu theo khu vực (doanhThuTheoKhuVuc) và theo từng tháng
+           (doanhThuTheoThang gồm tháng dạng yyyy-MM, số hóa đơn đã thanh toán và tổng doanh thu VNĐ).
+           Nếu tháng người dùng hỏi không có trong dữ liệu thì nói rõ chưa có doanh thu ghi nhận trong tháng đó.
         7. Nếu thiếu dữ liệu, hãy nói rõ chưa tìm thấy thông tin.
         8. Nếu câu hỏi không liên quan đến hoạt động nhà hàng,
            hãy từ chối lịch sự bằng câu:

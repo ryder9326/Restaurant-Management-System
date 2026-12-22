@@ -78,6 +78,7 @@ class ChatServiceImplTest {
         when(reservationService.getAllTables()).thenReturn(List.of());
         when(billingAndAnalyticsService.getBestSellingDishes()).thenReturn(List.of());
         when(billingAndAnalyticsService.getRevenueStatsByArea()).thenReturn(List.of());
+        when(billingAndAnalyticsService.getAllPaymentDetails()).thenReturn(List.of());
     }
 
     @Test
