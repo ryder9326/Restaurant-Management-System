@@ -1,4 +1,3 @@
-
 package restaurant.modules.chatbot.config;
 
 import org.springframework.context.annotation.Bean;
