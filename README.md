@@ -37,9 +37,9 @@ Restaurant-Management-System/
 │       ├── components/          # UI dùng chung, TopBar (live sync), ChatbotWidget, VietQR, K80
 │       ├── context/             # RestaurantContext (đồng bộ trực tiếp mỗi 5s + focus tab)
 │       ├── hooks/               # useAsyncData (hỗ trợ auto-sync ngầm)
-│       ├── pages/               # Dashboard, Bàn, POS, Bếp, Thực đơn, Hóa đơn, Giảm giá, Nhân viên, Thùng rác
+│       ├── pages/               # Dashboard, Bàn, POS, Bếp, Thực đơn, Kho nguyên liệu, Hóa đơn, Giảm giá, Nhân viên, Thùng rác
 │       ├── services/            # Kết nối trực tiếp REST API /api/v1
-│       └── utils/               # RBAC, tính tiền/VAT/giảm giá, FIFO bếp, thống kê CSV + unit tests
+│       └── utils/               # RBAC, tính tiền/VAT/giảm giá, FIFO bếp, thống kê CSV
 ├── database/                    # Script SQL gốc (schema.sql, seed.sql)
 ├── docker-compose.yml           # MySQL 8.4 container (tự tạo DB quanlynhahang)
 ├── setup.ps1 / setup.sh         # Script cài đặt nhanh sau khi clone/pull
@@ -69,7 +69,6 @@ Restaurant-Management-System/
 ```bash
 git clone https://github.com/ryder9326/Restaurant-Management-System.git
 cd Restaurant-Management-System
-git checkout version-2
 ```
 
 ---
@@ -297,7 +296,7 @@ Frontend hiển thị câu trả lời
 cd backend
 .\mvnw.cmd test
 
-# 2. Frontend: TypeScript check, 19 unit tests & production build
+# 2. Frontend: TypeScript check, production build
 cd ..\frontend
 npm run lint
 npm run build
