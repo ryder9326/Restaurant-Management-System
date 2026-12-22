@@ -84,9 +84,9 @@ INSERT INTO `thucdon` VALUES
 -- 7. Dữ liệu Nguyên liệu
 INSERT INTO `nguyenlieu` VALUES
     ('NL01','Thịt bò Kobe','Kg',11.50,'2027-03-15','NV06'),
-    ('NL02','Gà đồi tươi','Con',23.75,'2027-03-10','NV06'),
+    ('NL02','Gà đồi tươi','Con',24,'2027-03-10','NV06'),
     ('NL03','Gạo ST25','Kg',148.80,'2027-05-01','NV07'),
-    ('NL04','Bột cà ri Nhật Bản','Hộp',38.90,'2027-08-15','NV07'),
+    ('NL04','Bột cà ri Nhật Bản','Hộp',39,'2027-08-15','NV07'),
     ('NL05','Thịt ba chỉ lợn','Kg',29.00,'2027-03-20','NV06'),
     ('NL06','Hải sản tổng hợp (Tôm, Mực)','Kg',35.00,'2027-03-25','NV06'),
     ('NL07','Cá ngừ đại dương','Kg',24.00,'2027-03-18','NV06'),
