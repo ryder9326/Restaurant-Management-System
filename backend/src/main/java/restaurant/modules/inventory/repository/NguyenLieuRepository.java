@@ -45,11 +45,22 @@ public interface NguyenLieuRepository extends JpaRepository<NguyenLieu, String> 
     );
 
     @Query(value = """
+        SELECT nlma.DinhLuong
+        FROM nguyenlieumonan nlma
+        WHERE nlma.MaMon = :maMon
+          AND nlma.MaNguyenLieu = :maNguyenLieu
+    """, nativeQuery = true)
+    BigDecimal findPortionPerServing(
+            @Param("maMon") String maMon,
+            @Param("maNguyenLieu") String maNguyenLieu
+    );
+
+    @Query(value = """
         SELECT nl.*
         FROM nguyenlieu nl
         JOIN nguyenlieumonan nlma ON nl.MaNguyenLieu = nlma.MaNguyenLieu
         JOIN thucdon td ON nlma.MaMon = td.MaMon
-        WHERE td.TenMon = :tenMon
+        WHERE LOWER(td.TenMon) LIKE LOWER(CONCAT('%', :tenMon, '%'))
     """, nativeQuery = true)
     List<NguyenLieu> findIngredientsByDishName(@Param("tenMon") String tenMon);
 }

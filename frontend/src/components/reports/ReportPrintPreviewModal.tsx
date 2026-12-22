@@ -1,5 +1,6 @@
 import { Printer, UtensilsCrossed } from 'lucide-react';
 import { createPortal } from 'react-dom';
+import { useOptionalRestaurant } from '../../context/RestaurantContext';
 import { RevenueReport } from '../../types';
 import { formatFullDateVi, formatVnd, MENU_CATEGORY_LABELS } from '../../utils';
 import { Modal } from '../common/Modal';
@@ -15,8 +16,10 @@ export function ReportPrintPreviewModal({
   report,
   onClose,
 }: ReportPrintPreviewModalProps) {
+  const restaurant = useOptionalRestaurant();
   if (!report || !open) return null;
   const activeReport = report;
+  const signerName = restaurant?.currentUser.fullName || 'Ký và ghi rõ họ tên';
 
   function handlePrintPdf() {
     const prevTitle = document.title;
@@ -198,7 +201,7 @@ export function ReportPrintPreviewModal({
           </div>
           <div>
             <p className="font-semibold text-[#1F1D1A]">Quản lý nhà hàng</p>
-            <p className="mt-10">Nguyễn Minh Tuấn</p>
+            <p className="mt-10">{signerName}</p>
           </div>
         </div>
       </div>

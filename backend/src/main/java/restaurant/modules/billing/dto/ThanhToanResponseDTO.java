@@ -21,6 +21,7 @@ public class ThanhToanResponseDTO {
     private String tenKhachHang;
     private String maHD;
     private BigDecimal tongTienThanhToan;
+    private BigDecimal tienVat;
     private BigDecimal tongTienGiamGia;
     private PhuongThucThanhToan phuongThuc;
     private TrangThaiThanhToan trangThai;

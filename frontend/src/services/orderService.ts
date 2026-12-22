@@ -31,6 +31,8 @@ interface BackendDatMonResponseDTO {
   trangThai: BackendDishOrderStatus;
   ghiChu?: string | null;
   thanhTien: number;
+  daThanhToan?: boolean | null;
+  maHD?: string | null;
 }
 
 interface BackendDatMonRequestDTO {
@@ -38,6 +40,7 @@ interface BackendDatMonRequestDTO {
   maMon: string;
   soLuong: number;
   ghiChu?: string;
+  maBan?: string;
 }
 
 interface BackendKhachHangDTO {
@@ -209,7 +212,9 @@ function groupBackendOrdersToFe(rawList: BackendDatMonResponseDTO[]): Order[] {
 
   for (const row of rawList) {
     const datePart = (row.thoiGianGoi || '').slice(0, 10) || new Date().toISOString().slice(0, 10);
-    const groupKey = `${row.maKH}_${datePart}`;
+    const tablePart = row.maBan || 'UNSEATED';
+    const settlePart = row.maHD ? row.maHD : row.daThanhToan ? 'PAID' : 'OPEN';
+    const groupKey = `${row.maKH}_${tablePart}_${datePart}_${settlePart}`;
     const bucket = grouped.get(groupKey);
     if (bucket) {
       bucket.push(row);
@@ -231,12 +236,15 @@ function groupBackendOrdersToFe(rawList: BackendDatMonResponseDTO[]): Order[] {
     const orderId = getOrAssignOrderId(groupKey);
     orderIdToMaKh.set(orderId, first.maKH);
 
+    const isBackendSettled = sortedRows.every(
+      (r) => Boolean(r.daThanhToan || r.maHD) || mapBeStatusToItemStatus(r.trangThai) === OrderItemStatus.CANCELLED
+    );
     const meta = metaMap[groupKey];
     const resolvedMaBan =
       sortedRows.find((r) => r.maBan)?.maBan ||
-      (!meta?.served ? meta?.tableMaBan : undefined) ||
+      (!meta?.served && !isBackendSettled ? meta?.tableMaBan : undefined) ||
       null;
-    const hasActiveTable = Boolean(resolvedMaBan);
+    const hasActiveTable = Boolean(resolvedMaBan) && !isBackendSettled;
 
     const items: OrderItem[] = sortedRows.map((row) => {
       const beKeyStr = `${row.maKH}|${row.maMon}|${row.thoiGianGoi}`;
@@ -270,7 +278,7 @@ function groupBackendOrdersToFe(rawList: BackendDatMonResponseDTO[]): Order[] {
 
     const status = deriveGroupOrderStatus(
       items,
-      Boolean(meta?.served),
+      isBackendSettled || Boolean(meta?.served),
       hasActiveTable
     );
 
@@ -320,13 +328,13 @@ async function patchSingleDishStatus(
 }
 
 /**
- * Tìm hoặc tạo khách hàng gắn với bàn trước khi gọi món (vì bảng datmon cần MaKH).
+ * Xác định khách hàng thực tế trong DB gắn với bàn trước khi gọi món (KHÔNG tạo SĐT giả).
  */
 async function resolveCustomerForTable(
   tableId: number,
   tableCode: string,
-  tableName: string,
-  reservedCustomerName?: string | null,
+  _tableName: string,
+  explicitCustomerCode?: string,
   reservedCustomerPhone?: string | null
 ): Promise<string> {
   // 1. Nếu bàn đang có đơn chưa thanh toán, tái sử dụng MaKH của đơn đó
@@ -341,9 +349,11 @@ async function resolveCustomerForTable(
     if (existingMaKh) return existingMaKh;
   }
 
-  // 2. Nếu bàn đang đặt trước có SĐT, tìm lại đúng khách đã đặt bàn
-  let maKH: string | null = null;
-  if (reservedCustomerPhone) {
+  // 2. Ưu tiên khách hàng được nhân viên chọn trực tiếp trên POS
+  let maKH: string | null = explicitCustomerCode?.trim() || null;
+
+  // 3. Nếu bàn đang đặt trước có SĐT, tìm lại đúng khách đã đặt bàn
+  if (!maKH && reservedCustomerPhone) {
     try {
       const cleanPhone = normalizePhoneDigits(reservedCustomerPhone);
       const found = await apiRequest<BackendKhachHangDTO>(
@@ -354,33 +364,18 @@ async function resolveCustomerForTable(
         maKH = found.data.maKH;
       }
     } catch {
-      // Không tìm thấy -> tạo khách vãng lai bên dưới
+      // Không tìm thấy -> dùng khách vãng lai chuẩn trong DB
     }
   }
 
-  // 3. Nếu chưa có khách, tự đăng ký khách vãng lai vào bảng khachhang
+  // 4. Bắt buộc có khách hàng thực tế theo SĐT để quản lý lịch sử & chống lách mã giảm giá
   if (!maKH) {
-    const suffix = String(Date.now()).slice(-7);
-    const randomDigit = Math.floor(Math.random() * 10);
-    const walkInPhone = `09${suffix}${randomDigit}`;
-    const newMaKh = `KH${suffix}`;
-
-    const created = await apiRequest<BackendKhachHangDTO>(
-      '/reservations/customers',
-      {
-        method: 'POST',
-        body: {
-          maKH: newMaKh,
-          hoVaTen: reservedCustomerName?.trim() || `Khách ${tableName}`,
-          sdt: walkInPhone,
-          ghiChu: `Khách dùng bữa tại ${tableCode}`,
-        },
-      }
+    throw new Error(
+      'Vui lòng chọn hoặc đăng ký khách hàng (theo số điện thoại) trước khi gửi phiếu gọi món.'
     );
-    maKH = created.data.maKH;
   }
 
-  // 4. Ghi nhận khách ngồi vào bàn (bảng ngoi + chuyển bàn sang DANG_PHUC_VU)
+  // 5. Ghi nhận khách ngồi vào bàn (bảng ngoi + chuyển bàn sang DANG_PHUC_VU)
   try {
     const seatQuery = new URLSearchParams({ maKH, maBan: tableCode });
     await apiRequest<void>(`/reservations/seat?${seatQuery.toString()}`, {
@@ -482,7 +477,7 @@ export async function createOrder(
     table.id,
     table.tableCode,
     table.tableName,
-    table.reservedCustomerName,
+    payload.customerCode,
     table.reservedCustomerPhone
   );
 
@@ -494,6 +489,7 @@ export async function createOrder(
       maMon: item.maMon,
       soLuong: item.quantity,
       ghiChu: item.note,
+      maBan: table.tableCode,
     };
     const placed = await apiRequest<BackendDatMonResponseDTO>(
       '/menu-orders/orders',
@@ -507,7 +503,7 @@ export async function createOrder(
     }
   }
 
-  const groupKey = `${maKH}_${lastCreatedDate}`;
+  const groupKey = `${maKH}_${table.tableCode}_${lastCreatedDate}_OPEN`;
   saveOrderUiMeta(groupKey, {
     maKH,
     tableMaBan: table.tableCode,
@@ -567,17 +563,17 @@ export async function updateOrderItems(
     if (isCancelling) {
       await patchSingleDishStatus(beKey, 'DA_HUY');
     } else if (nextQty !== item.quantity) {
-      // Backend không có PUT số lượng DatMon -> Hủy dòng cũ (hoàn kho) rồi đặt lại đúng số lượng mới
-      await patchSingleDishStatus(beKey, 'DA_HUY');
-      await apiRequest<BackendDatMonResponseDTO>('/menu-orders/orders', {
-        method: 'POST',
-        body: {
-          maKH: beKey.maKH,
-          maMon: beKey.maMon,
-          soLuong: nextQty,
-          ghiChu: beKey.ghiChu,
-        },
+      // Cập nhật số lượng nguyên tử trên Backend (không tạo dòng ma DA_HUY)
+      const query = new URLSearchParams({
+        maKH: beKey.maKH,
+        maMon: beKey.maMon,
+        thoiGianGoi: beKey.thoiGianGoi,
+        soLuong: String(nextQty),
       });
+      await apiRequest<BackendDatMonResponseDTO>(
+        `/menu-orders/orders/quantity?${query.toString()}`,
+        { method: 'PATCH' }
+      );
     }
   }
 

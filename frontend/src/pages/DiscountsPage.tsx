@@ -127,6 +127,10 @@ export function DiscountsPage() {
       setCreateError('Mã giảm giá tối đa 20 ký tự.');
       return;
     }
+    if (!/^[A-Z0-9_-]+$/.test(normalizedCode)) {
+      setCreateError('Mã giảm giá chỉ được chứa chữ cái không dấu, số, dấu gạch ngang (-) hoặc gạch dưới (_).');
+      return;
+    }
     if (!Number.isFinite(amountVnd) || amountVnd <= 0) {
       setCreateError('Số tiền giảm phải lớn hơn 0.');
       return;
@@ -201,7 +205,6 @@ export function DiscountsPage() {
     { value: 'ALL', label: 'Tất cả' },
     { value: DiscountStatus.ACTIVE, label: 'Đang áp dụng' },
     { value: DiscountStatus.EXPIRED, label: 'Đã hết hạn' },
-    { value: DiscountStatus.DISABLED, label: 'Tạm ngưng' },
   ];
 
   return (
@@ -518,8 +521,8 @@ export function DiscountsPage() {
               </label>
               <input
                 type="number"
-                min={1000}
-                step={1000}
+                min={1}
+                step="any"
                 value={amountInput}
                 onChange={(e) => setAmountInput(e.target.value)}
                 className={`${inputClass} tabular-nums`}

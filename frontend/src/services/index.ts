@@ -1,6 +1,7 @@
 export * from './apiConfig';
 export * as authService from './authService';
 export * as tableService from './tableService';
+export * as customerService from './customerService';
 export * as menuService from './menuService';
 export * as orderService from './orderService';
 export * as invoiceService from './invoiceService';

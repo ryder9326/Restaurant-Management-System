@@ -17,6 +17,7 @@ import restaurant.modules.reservation.entity.KhachHang;
 import restaurant.modules.reservation.enums.TrangThaiBan;
 import restaurant.modules.reservation.mapper.ReservationMapper;
 import restaurant.modules.reservation.repository.BanAnRepository;
+import restaurant.modules.reservation.repository.CustomerSequenceGenerator;
 import restaurant.modules.reservation.repository.DatBanRepository;
 import restaurant.modules.reservation.repository.KhachHangRepository;
 import restaurant.modules.reservation.service.ReservationService;
@@ -36,28 +37,68 @@ import java.util.List;
 public class ReservationServiceImpl implements ReservationService {
 
     private static final int RESERVATION_BUFFER_HOURS = 2;
+    private static final String BOOKING_STATUS_PENDING = "Đang chờ";
+    private static final String BOOKING_STATUS_CHECKED_IN = "Đã nhận bàn";
+    private static final String BOOKING_STATUS_CANCELLED = "Đã hủy";
 
     private final KhachHangRepository khachHangRepository;
     private final BanAnRepository banAnRepository;
     private final DatBanRepository datBanRepository;
+    private final CustomerSequenceGenerator customerSequenceGenerator;
     private final ReservationMapper reservationMapper;
 
     /**
-     * Đăng ký mới thông tin khách hàng vào bảng {@code khachhang}; ngăn chặn trùng khóa chính
-     * {@code MaKH} hoặc trùng số điện thoại {@code SDT} đã tồn tại trong hệ thống.
+     * Đăng ký mới thông tin khách hàng vào bảng {@code khachhang}; nếu {@code maKH} bỏ trống
+     * thì tự cấp mã tăng dần từ bảng AUTO_INCREMENT {@code khachhang_seq} trong MySQL ({@code KH09}, {@code KH10}...).
      */
     @Override
     @Transactional
     public KhachHangDTO registerCustomer(KhachHangDTO dto) {
-        if (khachHangRepository.existsById(dto.getMaKH())) {
-            throw new BusinessConflictException("Mã khách hàng '" + dto.getMaKH() + "' đã tồn tại");
+        String resolvedCode = StringUtils.hasText(dto.getMaKH())
+                ? dto.getMaKH().trim().toUpperCase()
+                : nextUniqueCustomerCode();
+        String cleanedPhone = StringUtils.hasText(dto.getSdt()) ? dto.getSdt().trim() : null;
+
+        if (cleanedPhone == null) {
+            throw new BusinessConflictException(ErrorCode.VALIDATION_ERROR, "Số điện thoại khách hàng không được để trống");
         }
-        if (khachHangRepository.existsBySdt(dto.getSdt())) {
-            throw new BusinessConflictException("Số điện thoại '" + dto.getSdt() + "' đã được đăng ký");
+        if (khachHangRepository.existsById(resolvedCode)) {
+            throw new BusinessConflictException("Mã khách hàng '" + resolvedCode + "' đã tồn tại");
+        }
+        if (khachHangRepository.existsBySdt(cleanedPhone)) {
+            throw new BusinessConflictException("Số điện thoại '" + cleanedPhone + "' đã được đăng ký");
         }
 
-        KhachHang saved = khachHangRepository.save(reservationMapper.toEntity(dto));
+        KhachHangDTO normalized = KhachHangDTO.builder()
+                .maKH(resolvedCode)
+                .hoVaTen(dto.getHoVaTen().trim())
+                .sdt(cleanedPhone)
+                .ghiChu(StringUtils.hasText(dto.getGhiChu()) ? dto.getGhiChu().trim() : null)
+                .build();
+
+        KhachHang saved = khachHangRepository.save(reservationMapper.toEntity(normalized));
         return reservationMapper.toDTO(saved);
+    }
+
+    @Override
+    @Transactional
+    public KhachHangDTO updateCustomer(String maKH, KhachHangDTO dto) {
+        KhachHang existing = khachHangRepository.findById(maKH)
+                .orElseThrow(() -> new ResourceNotFoundException("KhachHang", "maKH", maKH));
+
+        String cleanedPhone = StringUtils.hasText(dto.getSdt()) ? dto.getSdt().trim() : null;
+        if (cleanedPhone == null) {
+            throw new BusinessConflictException(ErrorCode.VALIDATION_ERROR, "Số điện thoại khách hàng không được để trống");
+        }
+        if (khachHangRepository.existsBySdtAndMaKHNot(cleanedPhone, maKH)) {
+            throw new BusinessConflictException("Số điện thoại '" + cleanedPhone + "' đã được đăng ký cho khách hàng khác");
+        }
+
+        existing.setHoVaTen(dto.getHoVaTen().trim());
+        existing.setSdt(cleanedPhone);
+        existing.setGhiChu(StringUtils.hasText(dto.getGhiChu()) ? dto.getGhiChu().trim() : null);
+
+        return reservationMapper.toDTO(khachHangRepository.save(existing));
     }
 
     @Override
@@ -76,6 +117,32 @@ public class ReservationServiceImpl implements ReservationService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public PageResponse<CustomerSummaryDTO> getCustomerSummaries(String keyword, Pageable pageable) {
+        String safeKeyword = keyword != null ? keyword.trim() : null;
+        Page<CustomerSummaryDTO> page = khachHangRepository.searchByKeyword(safeKeyword, pageable)
+                .map(kh -> CustomerSummaryDTO.builder()
+                        .maKH(kh.getMaKH())
+                        .hoVaTen(kh.getHoVaTen())
+                        .sdt(kh.getSdt())
+                        .ghiChu(kh.getGhiChu())
+                        .soHoaDonDaThanhToan(khachHangRepository.countPaidInvoicesByMaKH(kh.getMaKH()))
+                        .tongChiTieu(khachHangRepository.sumTotalSpentByMaKH(kh.getMaKH()))
+                        .soLuotDatBan(khachHangRepository.countReservationsByMaKH(kh.getMaKH()))
+                        .maGiamGiaDaDung(khachHangRepository.findUsedDiscountCodesByMaKH(kh.getMaKH()))
+                        .build());
+        return PageResponse.fromPage(page);
+    }
+
+    private String nextUniqueCustomerCode() {
+        String candidate = customerSequenceGenerator.nextCustomerCode();
+        while (khachHangRepository.existsById(candidate)) {
+            candidate = customerSequenceGenerator.nextCustomerCode();
+        }
+        return candidate;
+    }
+
+    @Override
     @Transactional
     public BanAnDTO createTable(BanAnDTO dto) {
         if (banAnRepository.existsById(dto.getMaBan())) {
@@ -90,8 +157,25 @@ public class ReservationServiceImpl implements ReservationService {
     public List<BanAnDTO> getAllTables() {
         return banAnRepository.findAll(Sort.by("maBan").ascending())
                 .stream()
-                .map(reservationMapper::toDTO)
+                .map(this::toTableDTOWithSeatedCustomer)
                 .toList();
+    }
+
+    private BanAnDTO toTableDTOWithSeatedCustomer(BanAn banAn) {
+        BanAnDTO dto = reservationMapper.toDTO(banAn);
+        if (banAn.getTrangThaiSuDung() == TrangThaiBan.DANG_PHUC_VU
+                && banAn.getKhachHangDangNgoi() != null
+                && !banAn.getKhachHangDangNgoi().isEmpty()) {
+            KhachHang seated = banAn.getKhachHangDangNgoi().stream()
+                    .min(java.util.Comparator.comparing(KhachHang::getMaKH))
+                    .orElse(null);
+            if (seated != null) {
+                dto.setMaKHangNgoi(seated.getMaKH());
+                dto.setTenKHangNgoi(seated.getHoVaTen());
+                dto.setSdtKHangNgoi(seated.getSdt());
+            }
+        }
+        return dto;
     }
 
     @Override
@@ -108,8 +192,16 @@ public class ReservationServiceImpl implements ReservationService {
     public BanAnDTO updateTableStatus(String maBan, TrangThaiBan status) {
         BanAn banAn = banAnRepository.findById(maBan)
                 .orElseThrow(() -> new ResourceNotFoundException("BanAn", "maBan", maBan));
+        if ((status == TrangThaiBan.TRONG || status == TrangThaiBan.BAO_TRI)
+                && banAn.getKhachHangDangNgoi() != null
+                && !banAn.getKhachHangDangNgoi().isEmpty()) {
+            for (KhachHang khachHang : new HashSet<>(banAn.getKhachHangDangNgoi())) {
+                khachHang.getBanDangNgoi().remove(banAn);
+                khachHangRepository.save(khachHang);
+            }
+        }
         banAn.setTrangThaiSuDung(status);
-        return reservationMapper.toDTO(banAnRepository.save(banAn));
+        return toTableDTOWithSeatedCustomer(banAnRepository.save(banAn));
     }
 
     /**
@@ -160,6 +252,7 @@ public class ReservationServiceImpl implements ReservationService {
                 .maDatBan(dto.getMaDatBan())
                 .danhSachKhachHang(new HashSet<>(List.of(khachHang)))
                 .banAn(banAn)
+                .trangThai(BOOKING_STATUS_PENDING)
                 .thoiGianDat(dto.getThoiGianDat())
                 .soLuongKhach(dto.getSoLuongKhach())
                 .ghiChu(dto.getGhiChu())
@@ -172,6 +265,38 @@ public class ReservationServiceImpl implements ReservationService {
 
         DatBan saved = datBanRepository.save(datBan);
         return reservationMapper.toDTO(saved);
+    }
+
+    @Override
+    @Transactional
+    public void cancelReservation(String maDatBan) {
+        DatBan datBan = datBanRepository.findById(maDatBan)
+                .orElseThrow(() -> new ResourceNotFoundException("DatBan", "maDatBan", maDatBan));
+
+        if (BOOKING_STATUS_CANCELLED.equals(datBan.getTrangThai())) {
+            return;
+        }
+        if (BOOKING_STATUS_CHECKED_IN.equals(datBan.getTrangThai())) {
+            throw new BusinessConflictException(
+                    ErrorCode.TABLE_NOT_AVAILABLE,
+                    "Phiếu đặt bàn '" + maDatBan + "' đã nhận bàn, không thể hủy"
+            );
+        }
+
+        datBan.setTrangThai(BOOKING_STATUS_CANCELLED);
+        datBanRepository.save(datBan);
+
+        BanAn banAn = datBan.getBanAn();
+        if (banAn != null && banAn.getTrangThaiSuDung() == TrangThaiBan.DA_DAT_TRUOC) {
+            List<DatBan> remainingPending = datBanRepository.findByBanAn_MaBanAndTrangThai(
+                    banAn.getMaBan(), BOOKING_STATUS_PENDING);
+            boolean hasOtherActive = remainingPending.stream()
+                    .anyMatch(b -> !b.getMaDatBan().equals(maDatBan));
+            if (!hasOtherActive) {
+                banAn.setTrangThaiSuDung(TrangThaiBan.TRONG);
+                banAnRepository.save(banAn);
+            }
+        }
     }
 
     /**
@@ -196,6 +321,15 @@ public class ReservationServiceImpl implements ReservationService {
 
         khachHang.getBanDangNgoi().add(banAn);
         banAn.setTrangThaiSuDung(TrangThaiBan.DANG_PHUC_VU);
+
+        List<DatBan> pendingBookings = datBanRepository.findByBanAn_MaBanAndTrangThai(
+                maBan, BOOKING_STATUS_PENDING);
+        if (pendingBookings != null && !pendingBookings.isEmpty()) {
+            for (DatBan pending : pendingBookings) {
+                pending.setTrangThai(BOOKING_STATUS_CHECKED_IN);
+            }
+            datBanRepository.saveAll(pendingBookings);
+        }
 
         khachHangRepository.save(khachHang);
         banAnRepository.save(banAn);

@@ -4,7 +4,6 @@ import {
   Invoice,
   InvoiceStatus,
   OrderItemStatus,
-  OrderStatus,
   PaymentMethod,
   TableStatus,
 } from '../types';
@@ -20,27 +19,6 @@ type BackendPaymentMethod =
   | 'THE_NGAN_HANG'
   | 'VI_DIEN_TU';
 
-interface BackendHoaDonRequestDTO {
-  maHD: string;
-  maDatBanList: string[];
-  monAnSoLuongMap: Record<string, number>;
-  maGiamGiaList: string[];
-}
-
-interface BackendHoaDonResponseDTO {
-  maHD: string;
-  tongTien: number;
-  danhSachMaDatBan?: string[];
-  danhSachMaGiamGia?: string[];
-}
-
-interface BackendThanhToanRequestDTO {
-  maKH: string;
-  maHD: string;
-  phuongThuc: BackendPaymentMethod;
-  maGiamGiaApDung: string[];
-}
-
 interface BackendThanhToanResponseDTO {
   maKH: string;
   tenKhachHang: string;
@@ -52,12 +30,15 @@ interface BackendThanhToanResponseDTO {
 }
 
 interface BackendPaymentDetailProjection {
+  maKH?: string | null;
   tenKhachHang: string;
   maHD: string;
   tongTien: number;
+  tienVat?: number | null;
   giamGia: number;
   phuongThuc: string;
   trangThaiThanhToan: string;
+  thoiGianTao?: string | null;
 }
 
 export interface InvoiceUiMeta {
@@ -186,12 +167,19 @@ function mapPaymentDetailToInvoice(row: BackendPaymentDetailProjection): Invoice
   const meta = readInvoiceUiMetaMap()[row.maHD];
 
   const beTotal = Math.round(Number(row.tongTien) || 0);
+  const beVat = Math.round(Number(row.tienVat) || 0);
   const discountAmount = Math.round(Number(row.giamGia) || 0);
-  const subtotal = Math.max(0, beTotal + discountAmount);
-  const vatRate = meta?.vatRate ?? 0;
-  const vatAmount = meta?.vatAmountVnd ?? 0;
+  const hasBeVat = row.tienVat !== undefined && row.tienVat !== null && beVat > 0;
+  const vatAmount = hasBeVat ? beVat : (meta?.vatAmountVnd ?? 0);
+  const totalAmountVnd = hasBeVat ? beTotal : beTotal + vatAmount;
+  const netBeforeVat = Math.max(0, totalAmountVnd - vatAmount);
+  const subtotal = Math.max(0, netBeforeVat + discountAmount);
+  const vatRate =
+    netBeforeVat > 0 && vatAmount > 0
+      ? Number((vatAmount / netBeforeVat).toFixed(2))
+      : (meta?.vatRate ?? 0);
   const status = mapBeInvoiceStatusToFe(row.trangThaiThanhToan);
-  const fallbackNow = new Date().toISOString();
+  const serverTimestamp = row.thoiGianTao || meta?.issuedAt || new Date().toISOString();
 
   return {
     id,
@@ -206,11 +194,11 @@ function mapPaymentDetailToInvoice(row: BackendPaymentDetailProjection): Invoice
     discountAmountVnd: discountAmount,
     vatRate,
     vatAmountVnd: vatAmount,
-    totalAmountVnd: beTotal + vatAmount,
+    totalAmountVnd,
     paymentMethod: mapBePaymentMethodToFe(row.phuongThuc),
     status,
-    issuedAt: meta?.issuedAt ?? fallbackNow,
-    paidAt: status === InvoiceStatus.PAID ? (meta?.paidAt ?? fallbackNow) : null,
+    issuedAt: serverTimestamp,
+    paidAt: status === InvoiceStatus.PAID ? (meta?.paidAt ?? serverTimestamp) : null,
   };
 }
 
@@ -295,43 +283,37 @@ export async function checkoutOrder(
   }
 
   const maHD = `HD${String(Date.now()).slice(-8)}`;
+  const maBan = order.tableId ? tableService.getMaBanByTableId(order.tableId) : undefined;
   const discountCodes = payload.discountCode?.trim()
     ? [payload.discountCode.trim().toUpperCase()]
     : [];
 
-  // Bước 1: Lập hóa đơn xuống MySQL
-  const invoiceBody: BackendHoaDonRequestDTO = {
-    maHD,
-    maDatBanList: [],
-    monAnSoLuongMap,
-    maGiamGiaList: discountCodes,
-  };
-
-  await apiRequest<BackendHoaDonResponseDTO>('/billing/invoices', {
-    method: 'POST',
-    body: invoiceBody,
-  });
-
-  // Bước 2: Ghi nhận thanh toán hóa đơn xuống bảng thanhtoan
-  const paymentBody: BackendThanhToanRequestDTO = {
-    maKH,
-    maHD,
-    phuongThuc: mapFePaymentMethodToBe(payload.paymentMethod),
-    maGiamGiaApDung: [],
-  };
-
-  const paymentRes = await apiRequest<BackendThanhToanResponseDTO>(
-    '/billing/payments',
+  // Gộp Lập hóa đơn + Thanh toán trong 1 transaction nguyên tử trên Backend (tránh hóa đơn mồ côi)
+  const paymentRes = await apiRequest<BackendThanhToanResponseDTO & { tienVat?: number }>(
+    '/billing/checkout',
     {
       method: 'POST',
-      body: paymentBody,
+      body: {
+        maHD,
+        maKH,
+        maBan: maBan || undefined,
+        phuongThuc: mapFePaymentMethodToBe(payload.paymentMethod),
+        maDatBanList: [],
+        monAnSoLuongMap,
+        maGiamGiaList: discountCodes,
+        vatRate,
+      },
     }
   );
 
   const now = new Date().toISOString();
-  const beNetTotal = Math.round(
-    Number(paymentRes.data?.tongTienThanhToan) ||
-      Math.max(0, totals.subtotalVnd - totals.discountAmountVnd)
+  const rawBeVat = paymentRes.data?.tienVat;
+  const beVat =
+    rawBeVat !== undefined && rawBeVat !== null && Number.isFinite(Number(rawBeVat))
+      ? Math.round(Number(rawBeVat))
+      : totals.vatAmountVnd;
+  const beGrandTotal = Math.round(
+    Number(paymentRes.data?.tongTienThanhToan) || totals.totalAmountVnd
   );
   const beDiscount = Math.round(
     Number(paymentRes.data?.tongTienGiamGia) || totals.discountAmountVnd
@@ -346,17 +328,14 @@ export async function checkoutOrder(
     cashierName: payload.cashierName,
     discountCode: discountCodes[0] ?? null,
     vatRate,
-    vatAmountVnd: totals.vatAmountVnd,
+    vatAmountVnd: beVat,
     issuedAt: now,
     paidAt: now,
   });
 
-  // Bước 3: Đóng đơn hàng và giải phóng bàn về Trống
-  try {
-    await orderService.updateOrderStatus(order.id, OrderStatus.SERVED);
-  } catch {
-    // Bỏ qua nếu toàn bộ món trong đơn đã ở trạng thái DA_PHUC_VU
-  }
+  // Backend checkout đã đánh dấu datmon.DaThanhToan = 1, MaHD và DA_PHUC_VU trong cùng transaction.
+  // Cập nhật meta UI cục bộ để tránh phải gọi thêm PATCH /menu-orders/orders/status (thu ngân không có quyền).
+  orderService.markOrderAsServed(order.id);
 
   if (order.tableId > 0) {
     try {
@@ -381,8 +360,8 @@ export async function checkoutOrder(
     discountCode: discountCodes[0] ?? null,
     discountAmountVnd: beDiscount,
     vatRate,
-    vatAmountVnd: totals.vatAmountVnd,
-    totalAmountVnd: beNetTotal + totals.vatAmountVnd,
+    vatAmountVnd: beVat,
+    totalAmountVnd: beGrandTotal,
     paymentMethod: payload.paymentMethod,
     status: InvoiceStatus.PAID,
     issuedAt: now,

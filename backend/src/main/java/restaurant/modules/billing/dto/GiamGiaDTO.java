@@ -20,6 +20,7 @@ public class GiamGiaDTO {
 
     @NotBlank(message = "Mã giảm giá không được để trống")
     @Size(max = 20, message = "Mã giảm giá tối đa 20 ký tự")
+    @Pattern(regexp = "^[A-Za-z0-9_-]+$", message = "Mã giảm giá chỉ được chứa chữ cái, số, gạch ngang (-) hoặc gạch dưới (_)")
     private String maGiamGia;
 
     @NotNull(message = "Giá trị ưu đãi không được để trống")
@@ -30,4 +31,6 @@ public class GiamGiaDTO {
 
     @NotNull(message = "Thời hạn sử dụng không được để trống")
     private LocalDateTime thoiHan;
+
+    private Long soLuotDaDung;
 }

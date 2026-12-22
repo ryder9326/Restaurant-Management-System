@@ -36,6 +36,24 @@ public class ReservationController {
                 .body(ApiResponse.success(created, "Đăng ký thông tin khách hàng thành công"));
     }
 
+    @PutMapping("/customers/{maKH}")
+    public ResponseEntity<ApiResponse<KhachHangDTO>> updateCustomer(
+            @PathVariable String maKH,
+            @Valid @RequestBody KhachHangDTO dto) {
+        KhachHangDTO updated = reservationService.updateCustomer(maKH, dto);
+        return ResponseEntity.ok(ApiResponse.success(updated, "Cập nhật thông tin khách hàng thành công"));
+    }
+
+    @GetMapping("/customers/summary")
+    public ResponseEntity<ApiResponse<PageResponse<CustomerSummaryDTO>>> getCustomerSummaries(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "50") int size,
+            @RequestParam(defaultValue = "maKH") String sortBy) {
+        PageRequest pageable = PageRequest.of(page, size, Sort.by(sortBy).ascending());
+        return ResponseEntity.ok(ApiResponse.success(reservationService.getCustomerSummaries(keyword, pageable)));
+    }
+
     @GetMapping("/customers/by-phone")
     public ResponseEntity<ApiResponse<KhachHangDTO>> getCustomerByPhone(@RequestParam String sdt) {
         return ResponseEntity.ok(ApiResponse.success(reservationService.getCustomerByPhone(sdt)));
@@ -83,6 +101,12 @@ public class ReservationController {
         DatBanRequestDTO created = reservationService.createReservation(dto);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success(created, "Đặt bàn thành công"));
+    }
+
+    @DeleteMapping("/bookings/{maDatBan}")
+    public ResponseEntity<ApiResponse<Void>> cancelReservation(@PathVariable String maDatBan) {
+        reservationService.cancelReservation(maDatBan);
+        return ResponseEntity.ok(ApiResponse.success(null, "Đã hủy phiếu đặt bàn"));
     }
 
     @PostMapping("/seat")

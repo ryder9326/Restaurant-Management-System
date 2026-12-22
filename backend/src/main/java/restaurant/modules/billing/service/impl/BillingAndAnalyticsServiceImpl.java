@@ -20,7 +20,10 @@ import restaurant.modules.billing.repository.HoaDonRepository;
 import restaurant.modules.billing.repository.MonAnTrongHoaDonRepository;
 import restaurant.modules.billing.repository.ThanhToanRepository;
 import restaurant.modules.billing.service.BillingAndAnalyticsService;
+import restaurant.modules.menuorder.entity.DatMon;
 import restaurant.modules.menuorder.entity.ThucDon;
+import restaurant.modules.menuorder.enums.TrangThaiDatMon;
+import restaurant.modules.menuorder.repository.DatMonRepository;
 import restaurant.modules.menuorder.repository.ThucDonRepository;
 import restaurant.modules.reservation.entity.DatBan;
 import restaurant.modules.reservation.entity.KhachHang;
@@ -54,6 +57,7 @@ public class BillingAndAnalyticsServiceImpl implements BillingAndAnalyticsServic
     private final GiamGiaRepository giamGiaRepository;
     private final ThanhToanRepository thanhToanRepository;
     private final ThucDonRepository thucDonRepository;
+    private final DatMonRepository datMonRepository;
     private final DatBanRepository datBanRepository;
     private final KhachHangRepository khachHangRepository;
     private final HoaDonMapper hoaDonMapper;
@@ -65,8 +69,10 @@ public class BillingAndAnalyticsServiceImpl implements BillingAndAnalyticsServic
     @Override
     @Transactional
     public GiamGiaDTO createDiscount(GiamGiaDTO dto) {
-        if (giamGiaRepository.existsById(dto.getMaGiamGia())) {
-            throw new BusinessConflictException("Mã giảm giá '" + dto.getMaGiamGia() + "' đã tồn tại");
+        String normalizedCode = dto.getMaGiamGia().trim().toUpperCase(Locale.ROOT);
+        dto.setMaGiamGia(normalizedCode);
+        if (giamGiaRepository.existsById(normalizedCode)) {
+            throw new BusinessConflictException("Mã giảm giá '" + normalizedCode + "' đã tồn tại");
         }
         if (dto.getThoiHan() != null && dto.getThoiHan().isBefore(LocalDateTime.now())) {
             throw new BusinessConflictException(
@@ -76,14 +82,32 @@ public class BillingAndAnalyticsServiceImpl implements BillingAndAnalyticsServic
         }
 
         GiamGia saved = giamGiaRepository.save(hoaDonMapper.toEntity(dto));
-        return hoaDonMapper.toDTO(saved);
+        GiamGiaDTO res = hoaDonMapper.toDTO(saved);
+        res.setSoLuotDaDung(0L);
+        return res;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<GiamGiaDTO> getAllDiscounts() {
+        return giamGiaRepository.findAll().stream()
+                .map(entity -> {
+                    GiamGiaDTO dto = hoaDonMapper.toDTO(entity);
+                    dto.setSoLuotDaDung(giamGiaRepository.countUsageByCode(entity.getMaGiamGia()));
+                    return dto;
+                })
+                .toList();
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<GiamGiaDTO> getActiveDiscounts() {
         return giamGiaRepository.findByThoiHanGreaterThanEqual(LocalDateTime.now()).stream()
-                .map(hoaDonMapper::toDTO)
+                .map(entity -> {
+                    GiamGiaDTO dto = hoaDonMapper.toDTO(entity);
+                    dto.setSoLuotDaDung(giamGiaRepository.countUsageByCode(entity.getMaGiamGia()));
+                    return dto;
+                })
                 .toList();
     }
 
@@ -157,13 +181,59 @@ public class BillingAndAnalyticsServiceImpl implements BillingAndAnalyticsServic
                 .map(GiamGia::getGiaTriUuDai)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        BigDecimal netTotal = grossAmount.subtract(totalDiscount).max(BigDecimal.ZERO);
-        hoaDon.setTongTien(netTotal);
+        BigDecimal netBeforeVat = grossAmount.subtract(totalDiscount).max(BigDecimal.ZERO);
+        BigDecimal safeVatRate = (dto.getVatRate() != null && dto.getVatRate().compareTo(BigDecimal.ZERO) > 0)
+                ? dto.getVatRate()
+                : BigDecimal.ZERO;
+        BigDecimal vatAmount = netBeforeVat.multiply(safeVatRate).setScale(0, java.math.RoundingMode.HALF_UP);
+        BigDecimal grandTotal = netBeforeVat.add(vatAmount);
+        hoaDon.setTienVat(vatAmount);
+        hoaDon.setTongTien(grandTotal);
         hoaDon.setDanhSachGiamGia(validDiscounts);
         hoaDon.setChiTietMonAn(lineItems);
 
         HoaDon saved = hoaDonRepository.save(hoaDon);
         return hoaDonMapper.toHoaDonResponseDTO(saved);
+    }
+
+    @Override
+    @Transactional
+    public ThanhToanResponseDTO checkout(CheckoutRequestDTO dto) {
+        HoaDonRequestDTO invoiceReq = HoaDonRequestDTO.builder()
+                .maHD(dto.getMaHD())
+                .maDatBanList(dto.getMaDatBanList())
+                .monAnSoLuongMap(dto.getMonAnSoLuongMap())
+                .maGiamGiaList(dto.getMaGiamGiaList())
+                .vatRate(dto.getVatRate() != null ? dto.getVatRate() : BigDecimal.ZERO)
+                .build();
+        createInvoice(invoiceReq);
+
+        ThanhToanRequestDTO paymentReq = ThanhToanRequestDTO.builder()
+                .maKH(dto.getMaKH())
+                .maHD(dto.getMaHD())
+                .phuongThuc(dto.getPhuongThuc())
+                .maGiamGiaApDung(new HashSet<>())
+                .build();
+        ThanhToanResponseDTO receipt = processPayment(paymentReq);
+
+        // Đánh dấu toàn bộ lượt gọi món chưa thanh toán của khách (và bàn nếu có) là đã tất toán trong DB
+        List<DatMon> unpaidItems = (dto.getMaBan() != null && !dto.getMaBan().isBlank())
+                ? datMonRepository.findByKhachHang_MaKHAndMaBanAndDaThanhToanFalseAndTrangThaiNot(
+                        dto.getMaKH(), dto.getMaBan().trim(), TrangThaiDatMon.DA_HUY)
+                : datMonRepository.findByKhachHang_MaKHAndDaThanhToanFalseAndTrangThaiNot(
+                        dto.getMaKH(), TrangThaiDatMon.DA_HUY);
+        if (unpaidItems != null && !unpaidItems.isEmpty()) {
+            for (DatMon item : unpaidItems) {
+                item.setDaThanhToan(true);
+                item.setMaHD(dto.getMaHD());
+                if (item.getTrangThai() != TrangThaiDatMon.DA_HUY) {
+                    item.setTrangThai(TrangThaiDatMon.DA_PHUC_VU);
+                }
+            }
+            datMonRepository.saveAll(unpaidItems);
+        }
+
+        return receipt;
     }
 
     /**
@@ -337,7 +407,12 @@ public class BillingAndAnalyticsServiceImpl implements BillingAndAnalyticsServic
         if (numberToken == null || numberToken.isBlank()) {
             return null;
         }
-        String normalizedNumber = numberToken.replace(".", "").replace(",", ".");
+        String normalizedNumber;
+        if (numberToken.matches("\\d{1,3}(\\.\\d{3})+")) {
+            normalizedNumber = numberToken.replace(".", "");
+        } else {
+            normalizedNumber = numberToken.replace(",", ".");
+        }
         BigDecimal base;
         try {
             base = new BigDecimal(normalizedNumber);
@@ -367,6 +442,14 @@ public class BillingAndAnalyticsServiceImpl implements BillingAndAnalyticsServic
     @Transactional(readOnly = true)
     public List<BestSellingDishProjection> getBestSellingDishes() {
         return monAnTrongHoaDonRepository.findBestSellingDishes();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<BestSellingDishProjection> getBestSellingDishesByDateRange(
+            java.time.LocalDate startDate,
+            java.time.LocalDate endDate) {
+        return monAnTrongHoaDonRepository.findBestSellingDishesByDateRange(startDate, endDate);
     }
 
     @Override

@@ -76,7 +76,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         CorsConfig.class,
         JwtTokenProvider.class,
         JwtAuthenticationFilter.class,
-        JwtAuthenticationEntryPoint.class
+        JwtAuthenticationEntryPoint.class,
+        JwtAccessDeniedHandler.class
 })
 @TestPropertySource(properties = {
         "app.jwt.secret=404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970",
@@ -180,15 +181,17 @@ class BackendSecurityAndControllerFlowTest {
         mockMvc.perform(get("/hr/employees").header("Authorization", "Bearer " + waiterToken))
                 .andExpect(status().isForbidden());
 
-        // GET /inventory/** -> mọi user đã xác thực (WAITER -> 200); POST /inventory/** -> chỉ ADMIN/MANAGER/INVENTORY_STAFF
+        // /inventory/** -> chỉ ADMIN/MANAGER/INVENTORY_STAFF (kể cả GET)
         when(inventoryService.getAllFacilities(any())).thenReturn(PageResponse.<restaurant.modules.inventory.dto.CoSoVatChatDTO>builder()
                 .content(List.of()).pageNo(0).pageSize(10).totalElements(0).totalPages(0).last(true).build());
         NguyenLieuDTO nlDto = NguyenLieuDTO.builder()
                 .maNguyenLieu("NL20").tenNguyenLieu("Tôm sú").donViTinh("Kg").luongTon(new BigDecimal("10")).build();
         when(inventoryService.createIngredient(any())).thenReturn(nlDto);
 
-        mockMvc.perform(get("/inventory/facilities").header("Authorization", "Bearer " + waiterToken))
+        mockMvc.perform(get("/inventory/facilities").header("Authorization", "Bearer " + inventoryToken))
                 .andExpect(status().isOk());
+        mockMvc.perform(get("/inventory/facilities").header("Authorization", "Bearer " + waiterToken))
+                .andExpect(status().isForbidden());
         mockMvc.perform(post("/inventory/ingredients")
                         .header("Authorization", "Bearer " + waiterToken)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -200,7 +203,7 @@ class BackendSecurityAndControllerFlowTest {
                         .content(objectMapper.writeValueAsString(nlDto)))
                 .andExpect(status().isCreated());
 
-        // /reservations/** -> RECEPTIONIST/WAITER/CASHIER được phép (200), INVENTORY_STAFF bị chặn (403) trên bookings
+        // /reservations/** -> GET tables cho mọi role; tạo bàn mới chỉ MANAGER/ADMIN; đặt/hủy bàn chỉ MANAGER/RECEPTIONIST
         when(reservationService.getAvailableTablesByArea(null))
                 .thenReturn(List.of(new BanAnDTO("BAN03", "Tầng 1", 4, TrangThaiBan.TRONG)));
         mockMvc.perform(get("/reservations/tables/available").header("Authorization", "Bearer " + receptionistToken))
@@ -210,8 +213,19 @@ class BackendSecurityAndControllerFlowTest {
                 .andExpect(status().isOk());
         mockMvc.perform(get("/reservations/bookings/details").header("Authorization", "Bearer " + inventoryToken))
                 .andExpect(status().isForbidden());
+        mockMvc.perform(get("/reservations/bookings/details").header("Authorization", "Bearer " + cashierToken))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/reservations/tables")
+                        .header("Authorization", "Bearer " + receptionistToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new BanAnDTO("BAN99", "Tầng 1", 4, TrangThaiBan.TRONG))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/reservations/seat")
+                        .header("Authorization", "Bearer " + waiterToken)
+                        .param("maKH", "KH01").param("maBan", "BAN03"))
+                .andExpect(status().isForbidden());
 
-        // /menu-orders/** -> WAITER/CASHIER được phép đặt món; INVENTORY_STAFF (gồm bếp trưởng/đầu bếp) được xem & cập nhật trạng thái món/thực đơn nhưng không tạo đơn gọi món
+        // /menu-orders/** -> chỉ WAITER/MANAGER đặt món; CASHIER/RECEPTIONIST/INVENTORY_STAFF bị chặn đặt món; WAITER không thêm được món mới
         DatMonResponseDTO orderRes = DatMonResponseDTO.builder()
                 .maKH("KH01").maMon("MON01").soLuong(2)
                 .thoiGianGoi(LocalDateTime.now()).trangThai(TrangThaiDatMon.CHO_CHE_BIEN)
@@ -226,9 +240,24 @@ class BackendSecurityAndControllerFlowTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.trangThai").value("CHO_CHE_BIEN"));
         mockMvc.perform(post("/menu-orders/orders")
+                        .header("Authorization", "Bearer " + cashierToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new DatMonRequestDTO("KH01", "MON01", 2, null))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/menu-orders/orders")
+                        .header("Authorization", "Bearer " + receptionistToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new DatMonRequestDTO("KH01", "MON01", 2, null))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/menu-orders/orders")
                         .header("Authorization", "Bearer " + inventoryToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new DatMonRequestDTO("KH01", "MON01", 2, null))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/menu-orders/menu")
+                        .header("Authorization", "Bearer " + waiterToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"maMon\":\"MON99\",\"tenMon\":\"Hack\",\"giaBan\":1000}"))
                 .andExpect(status().isForbidden());
         mockMvc.perform(patch("/menu-orders/orders/status")
                         .header("Authorization", "Bearer " + inventoryToken)
@@ -238,25 +267,33 @@ class BackendSecurityAndControllerFlowTest {
                         .param("status", "DANG_CHE_BIEN"))
                 .andExpect(status().isOk());
 
-        // /billing/** -> CASHIER được phép, WAITER bị chặn (403)
+        // /billing/** -> CASHIER chỉ được thanh toán & xem mã giảm giá, KHÔNG được tạo/xóa voucher hay xem analytics
         when(billingService.getActiveDiscounts()).thenReturn(List.of());
         mockMvc.perform(get("/billing/discounts/active").header("Authorization", "Bearer " + cashierToken))
                 .andExpect(status().isOk());
         mockMvc.perform(get("/billing/discounts/active").header("Authorization", "Bearer " + waiterToken))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/billing/discounts")
+                        .header("Authorization", "Bearer " + cashierToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"maGiamGia\":\"HACK500\",\"giaTriUuDai\":500000}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/billing/analytics/best-selling-dishes")
+                        .header("Authorization", "Bearer " + cashierToken))
                 .andExpect(status().isForbidden());
     }
 
     @Test
     @DisplayName("GlobalExceptionHandler ánh xạ đúng lỗi Validation (400), NotFound (404) và Conflict (409)")
     void globalExceptionHandler_mapsDomainErrorsCleanly() throws Exception {
-        String waiterToken = issueTokenForRole("phucvu1", "NV03", Role.ROLE_WAITER);
+        String receptionistToken = issueTokenForRole("letan1", "NV09", Role.ROLE_RECEPTIONIST);
         String cashierToken = issueTokenForRole("thungan1", "NV08", Role.ROLE_CASHIER);
 
         // 400 - Sai định dạng SĐT Việt Nam
         KhachHangDTO invalidPhoneCustomer = KhachHangDTO.builder()
                 .maKH("KH99").hoVaTen("Khách Test").sdt("12345").build();
         mockMvc.perform(post("/reservations/customers")
-                        .header("Authorization", "Bearer " + waiterToken)
+                        .header("Authorization", "Bearer " + receptionistToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(invalidPhoneCustomer)))
                 .andExpect(status().isBadRequest())

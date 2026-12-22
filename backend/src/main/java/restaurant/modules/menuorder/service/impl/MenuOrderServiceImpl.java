@@ -11,6 +11,7 @@ import restaurant.common.exception.BusinessConflictException;
 import restaurant.common.exception.ErrorCode;
 import restaurant.common.exception.ResourceNotFoundException;
 import restaurant.common.response.PageResponse;
+import restaurant.modules.billing.repository.MonAnTrongHoaDonRepository;
 import restaurant.modules.inventory.entity.NguyenLieu;
 import restaurant.modules.inventory.repository.NguyenLieuRepository;
 import restaurant.modules.menuorder.dto.*;
@@ -45,6 +46,7 @@ public class MenuOrderServiceImpl implements MenuOrderService {
 
     private final ThucDonRepository thucDonRepository;
     private final DatMonRepository datMonRepository;
+    private final MonAnTrongHoaDonRepository monAnTrongHoaDonRepository;
     private final KhachHangRepository khachHangRepository;
     private final NguyenLieuRepository nguyenLieuRepository;
     private final MenuOrderMapper menuOrderMapper;
@@ -75,6 +77,14 @@ public class MenuOrderServiceImpl implements MenuOrderService {
         if (!"Ngừng bán".equalsIgnoreCase(existing.getTrangThaiMon())) {
             throw new BusinessConflictException(
                     "Chỉ có thể xóa vĩnh viễn món ăn đang nằm trong Thùng rác (Ngừng bán)."
+            );
+        }
+
+        if (datMonRepository.existsByThucDon_MaMon(maMon)
+                || monAnTrongHoaDonRepository.existsByThucDon_MaMon(maMon)) {
+            throw new BusinessConflictException(
+                    "Không thể xóa vĩnh viễn món '" + existing.getTenMon()
+                            + "' vì đã có trong lịch sử gọi món hoặc hóa đơn."
             );
         }
 
@@ -115,6 +125,31 @@ public class MenuOrderServiceImpl implements MenuOrderService {
     }
 
     @Override
+    @Transactional
+    public ThucDonDTO updateMenuItemStatus(String maMon, String trangThaiMon) {
+        ThucDon existing = thucDonRepository.findById(maMon)
+                .orElseThrow(() -> new ResourceNotFoundException("ThucDon", "maMon", maMon));
+        if (!StringUtils.hasText(trangThaiMon)) {
+            throw new BusinessConflictException(ErrorCode.VALIDATION_ERROR, "Trạng thái món không được để trống");
+        }
+        String normalized = trangThaiMon.trim();
+        // Ngăn bếp tự chuyển món sang "Ngừng bán" (chỉ Admin/Manager được quyền ngừng bán)
+        var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        boolean isInventoryOnly = auth != null && auth.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_INVENTORY_STAFF".equals(a.getAuthority()))
+                && auth.getAuthorities().stream()
+                .noneMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()) || "ROLE_MANAGER".equals(a.getAuthority()));
+        if (isInventoryOnly && normalized.toLowerCase().contains("ngừng")) {
+            throw new restaurant.common.exception.AppException(
+                    ErrorCode.UNAUTHORIZED_ACCESS,
+                    "Nhân viên bếp chỉ được phép báo Hết nguyên liệu hoặc Mở bán lại món ăn."
+            );
+        }
+        existing.setTrangThaiMon(normalized);
+        return menuOrderMapper.toDTO(thucDonRepository.save(existing));
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public PageResponse<ThucDonDTO> getAllMenuItems(Pageable pageable) {
         Page<ThucDonDTO> page = thucDonRepository.findAll(pageable).map(menuOrderMapper::toDTO);
@@ -149,10 +184,11 @@ public class MenuOrderServiceImpl implements MenuOrderService {
             );
         }
 
-        BigDecimal requiredQuantity = BigDecimal.valueOf(dto.getSoLuong());
         LocalDate today = LocalDate.now();
 
         for (NguyenLieu ingredient : thucDon.getDanhSachNguyenLieu()) {
+            BigDecimal requiredQuantity = computeRequiredIngredientQty(
+                    thucDon.getMaMon(), ingredient.getMaNguyenLieu(), dto.getSoLuong());
             int updatedRows = nguyenLieuRepository.deductStockAtomically(
                     ingredient.getMaNguyenLieu(),
                     requiredQuantity,
@@ -180,6 +216,7 @@ public class MenuOrderServiceImpl implements MenuOrderService {
                 .soLuong(dto.getSoLuong())
                 .trangThai(TrangThaiDatMon.CHO_CHE_BIEN)
                 .ghiChu(dto.getGhiChu())
+                .maBan(StringUtils.hasText(dto.getMaBan()) ? dto.getMaBan().trim() : null)
                 .build();
 
         DatMon saved = datMonRepository.save(datMon);
@@ -205,6 +242,12 @@ public class MenuOrderServiceImpl implements MenuOrderService {
                 ));
 
         TrangThaiDatMon currentStatus = datMon.getTrangThai();
+        if (Boolean.TRUE.equals(datMon.getDaThanhToan())) {
+            throw new BusinessConflictException(
+                    ErrorCode.INVALID_ORDER_STATUS,
+                    "Không thể thay đổi trạng thái của món ăn đã thanh toán"
+            );
+        }
         if (currentStatus == TrangThaiDatMon.DA_PHUC_VU || currentStatus == TrangThaiDatMon.DA_HUY) {
             throw new BusinessConflictException(
                     ErrorCode.INVALID_ORDER_STATUS,
@@ -217,16 +260,85 @@ public class MenuOrderServiceImpl implements MenuOrderService {
                     "Món ăn đang được bếp chế biến, không thể hủy"
             );
         }
+        if (currentStatus == TrangThaiDatMon.DANG_CHE_BIEN && newStatus == TrangThaiDatMon.CHO_CHE_BIEN) {
+            throw new BusinessConflictException(
+                    ErrorCode.INVALID_ORDER_STATUS,
+                    "Không thể chuyển ngược món đang chế biến về chờ chế biến"
+            );
+        }
+        if (currentStatus == TrangThaiDatMon.CHO_CHE_BIEN && newStatus == TrangThaiDatMon.DA_PHUC_VU) {
+            throw new BusinessConflictException(
+                    ErrorCode.INVALID_ORDER_STATUS,
+                    "Món ăn chưa qua chế biến, không thể chuyển thẳng sang đã phục vụ"
+            );
+        }
 
         if (newStatus == TrangThaiDatMon.DA_HUY) {
-            BigDecimal restoredQty = BigDecimal.valueOf(datMon.getSoLuong());
             for (NguyenLieu ingredient : datMon.getThucDon().getDanhSachNguyenLieu()) {
+                BigDecimal restoredQty = computeRequiredIngredientQty(
+                        datMon.getThucDon().getMaMon(), ingredient.getMaNguyenLieu(), datMon.getSoLuong());
                 nguyenLieuRepository.restoreStockAtomically(ingredient.getMaNguyenLieu(), restoredQty);
             }
         }
 
         datMon.setTrangThai(newStatus);
         return menuOrderMapper.toDatMonResponseDTO(datMonRepository.save(datMon));
+    }
+
+    @Override
+    @Transactional
+    public DatMonResponseDTO updateDishOrderQuantity(
+            String maKH,
+            String maMon,
+            LocalDateTime thoiGianGoi,
+            Integer soLuong) {
+        if (soLuong == null || soLuong <= 0) {
+            throw new BusinessConflictException(ErrorCode.VALIDATION_ERROR, "Số lượng món ăn phải lớn hơn 0");
+        }
+        DatMonId orderId = new DatMonId(maKH, maMon, thoiGianGoi);
+        DatMon datMon = datMonRepository.findById(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        String.format("Không tìm thấy lượt gọi món (MaKH=%s, MaMon=%s, ThoiGianGoi=%s)",
+                                maKH, maMon, thoiGianGoi)
+                ));
+        if (datMon.getTrangThai() != TrangThaiDatMon.CHO_CHE_BIEN) {
+            throw new BusinessConflictException(
+                    ErrorCode.INVALID_ORDER_STATUS,
+                    "Chỉ có thể thay đổi số lượng của món ăn đang ở trạng thái Chờ chế biến"
+            );
+        }
+
+        int delta = soLuong - datMon.getSoLuong();
+        if (delta > 0) {
+            LocalDate today = LocalDate.now();
+            for (NguyenLieu ingredient : datMon.getThucDon().getDanhSachNguyenLieu()) {
+                BigDecimal extraQty = computeRequiredIngredientQty(maMon, ingredient.getMaNguyenLieu(), delta);
+                int updated = nguyenLieuRepository.deductStockAtomically(ingredient.getMaNguyenLieu(), extraQty, today);
+                if (updated == 0) {
+                    throw new BusinessConflictException(
+                            ErrorCode.INSUFFICIENT_INGREDIENT_STOCK,
+                            "Nguyên liệu '" + ingredient.getTenNguyenLieu() + "' không đủ lượng tồn hoặc đã quá hạn sử dụng"
+                    );
+                }
+            }
+        } else if (delta < 0) {
+            int releaseCount = Math.abs(delta);
+            for (NguyenLieu ingredient : datMon.getThucDon().getDanhSachNguyenLieu()) {
+                BigDecimal releaseQty = computeRequiredIngredientQty(maMon, ingredient.getMaNguyenLieu(), releaseCount);
+                nguyenLieuRepository.restoreStockAtomically(ingredient.getMaNguyenLieu(), releaseQty);
+            }
+        }
+
+        datMon.setSoLuong(soLuong);
+        return menuOrderMapper.toDatMonResponseDTO(datMonRepository.save(datMon));
+    }
+
+    private BigDecimal computeRequiredIngredientQty(String maMon, String maNguyenLieu, int dishQuantity) {
+        BigDecimal perServing = nguyenLieuRepository.findPortionPerServing(maMon, maNguyenLieu);
+        BigDecimal safePerServing = (perServing != null && perServing.compareTo(BigDecimal.ZERO) > 0)
+                ? perServing
+                : BigDecimal.ONE;
+        return safePerServing.multiply(BigDecimal.valueOf(dishQuantity));
     }
 
     @Override

@@ -30,6 +30,7 @@ import {
 import {
   calculateCashChange,
   calculateInvoiceTotals,
+  canAccessOrders,
   formatDateTimeVi,
   formatVnd,
   ORDER_ITEM_STATUS_LABELS,
@@ -65,6 +66,8 @@ export function InvoicesPage() {
     checkoutOrder,
     goToPosForTable,
   } = useRestaurant();
+
+  const allowModifyOrders = canAccessOrders(currentUser);
 
   // Danh sách các đơn hàng đang mở (chưa thanh toán) cần tính tiền
   const unpaidOrders = useMemo(
@@ -601,7 +604,7 @@ export function InvoicesPage() {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    {!editingOrder ? (
+                    {!allowModifyOrders ? null : !editingOrder ? (
                       <>
                         <button
                           type="button"

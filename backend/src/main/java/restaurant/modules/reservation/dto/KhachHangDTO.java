@@ -17,7 +17,6 @@ import lombok.*;
 @Builder
 public class KhachHangDTO {
 
-    @NotBlank(message = "Mã khách hàng không được để trống")
     @Size(max = 20, message = "Mã khách hàng tối đa 20 ký tự")
     private String maKH;
 

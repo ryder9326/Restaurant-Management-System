@@ -10,6 +10,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import restaurant.common.exception.BusinessConflictException;
 import restaurant.common.exception.ErrorCode;
 import restaurant.common.exception.ResourceNotFoundException;
+import restaurant.modules.billing.repository.MonAnTrongHoaDonRepository;
 import restaurant.modules.inventory.entity.NguyenLieu;
 import restaurant.modules.inventory.repository.NguyenLieuRepository;
 import restaurant.modules.menuorder.dto.DatMonRequestDTO;
@@ -45,6 +46,8 @@ class MenuOrderServiceImplTest {
     private ThucDonRepository thucDonRepository;
     @Mock
     private DatMonRepository datMonRepository;
+    @Mock
+    private MonAnTrongHoaDonRepository monAnTrongHoaDonRepository;
     @Mock
     private KhachHangRepository khachHangRepository;
     @Mock
@@ -183,6 +186,29 @@ class MenuOrderServiceImplTest {
         pendingOrder.setTrangThai(TrangThaiDatMon.DANG_CHE_BIEN);
         assertThatThrownBy(() -> menuOrderService.updateDishOrderStatus(
                 "KH01", "MON01", orderTime, TrangThaiDatMon.DA_HUY))
+                .isInstanceOf(BusinessConflictException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.INVALID_ORDER_STATUS);
+
+        // Đang chế biến không thể chuyển ngược về chờ chế biến (tránh lách guard hủy món hoàn kho)
+        assertThatThrownBy(() -> menuOrderService.updateDishOrderStatus(
+                "KH01", "MON01", orderTime, TrangThaiDatMon.CHO_CHE_BIEN))
+                .isInstanceOf(BusinessConflictException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.INVALID_ORDER_STATUS);
+
+        // Chờ chế biến không thể nhảy thẳng sang đã phục vụ
+        pendingOrder.setTrangThai(TrangThaiDatMon.CHO_CHE_BIEN);
+        assertThatThrownBy(() -> menuOrderService.updateDishOrderStatus(
+                "KH01", "MON01", orderTime, TrangThaiDatMon.DA_PHUC_VU))
+                .isInstanceOf(BusinessConflictException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.INVALID_ORDER_STATUS);
+
+        // Đã thanh toán thì khóa mọi thay đổi trạng thái
+        pendingOrder.setDaThanhToan(true);
+        assertThatThrownBy(() -> menuOrderService.updateDishOrderStatus(
+                "KH01", "MON01", orderTime, TrangThaiDatMon.DANG_CHE_BIEN))
                 .isInstanceOf(BusinessConflictException.class)
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.INVALID_ORDER_STATUS);

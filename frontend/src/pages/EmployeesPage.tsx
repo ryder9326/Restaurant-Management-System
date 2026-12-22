@@ -85,15 +85,20 @@ export function EmployeesPage() {
     });
   }, [employees, roleFilter, searchQuery]);
 
-  const activeCount = employees.filter(
+  const visibleEmployees = useMemo(
+    () => employees.filter((emp) => emp.status !== EmployeeStatus.INACTIVE),
+    [employees]
+  );
+  const activeCount = visibleEmployees.filter(
     (emp) => emp.status === EmployeeStatus.ACTIVE
   ).length;
-  const onLeaveCount = employees.filter(
+  const onLeaveCount = visibleEmployees.filter(
     (emp) => emp.status === EmployeeStatus.ON_LEAVE
   ).length;
-  const totalPayrollVnd = employees
-    .filter((emp) => emp.status !== EmployeeStatus.INACTIVE)
-    .reduce((sum, emp) => sum + emp.baseSalaryVnd, 0);
+  const totalPayrollVnd = visibleEmployees.reduce(
+    (sum, emp) => sum + emp.baseSalaryVnd,
+    0
+  );
 
   function showNotice(message: string) {
     setFeedback(message);
@@ -189,23 +194,23 @@ export function EmployeesPage() {
         <div className="px-5 py-4 space-y-1">
           <p className="text-xs font-medium text-[#6E675E]">Tổng nhân viên</p>
           <p className="font-display text-xl font-bold text-[#1F1D1A] tabular-nums">
-            {loading ? '—' : employees.length}
+            {loading ? '—' : visibleEmployees.length}
           </p>
-          <p className="text-xs text-[#7A7268]">Toàn bộ hồ sơ nhân sự</p>
+          <p className="text-xs text-[#7A7268]">Không gồm hồ sơ trong Thùng rác</p>
         </div>
         <div className="px-5 py-4 space-y-1">
           <p className="text-xs font-medium text-[#6E675E]">Đang làm việc</p>
           <p className="font-display text-xl font-bold text-[#15803D] tabular-nums">
             {loading ? '—' : activeCount}
           </p>
-          <p className="text-xs text-[#7A7268]">Trạng thái ACTIVE</p>
+          <p className="text-xs text-[#7A7268]">Đang trực ca / hoạt động</p>
         </div>
         <div className="px-5 py-4 space-y-1">
           <p className="text-xs font-medium text-[#6E675E]">Nghỉ phép</p>
           <p className="font-display text-xl font-bold text-[#B45309] tabular-nums">
             {loading ? '—' : onLeaveCount}
           </p>
-          <p className="text-xs text-[#7A7268]">Trạng thái ON_LEAVE</p>
+          <p className="text-xs text-[#7A7268]">Tạm nghỉ theo lịch</p>
         </div>
         <div className="px-5 py-4 space-y-1">
           <p className="text-xs font-medium text-[#6E675E]">
@@ -427,7 +432,7 @@ export function EmployeesPage() {
 
         <div className="flex items-center justify-between border-t border-[#E6E2DC] bg-[#FAF9F7] px-5 py-3 text-xs text-[#6E675E]">
           <span className="tabular-nums">
-            Hiển thị {filteredEmployees.length} / {employees.length} nhân viên
+            Hiển thị {filteredEmployees.length} / {visibleEmployees.length} nhân viên
           </span>
         </div>
       </section>

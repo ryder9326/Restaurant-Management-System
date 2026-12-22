@@ -29,6 +29,18 @@ public interface NhanVienRepository extends JpaRepository<NhanVien, String> {
     List<NhanVien> findSubordinatesByManagerId(@Param("maNVQuanLy") String maNVQuanLy);
 
     @Query(value = """
+        SELECT (
+            (SELECT COUNT(*) FROM calamviec WHERE MaNV = :maNV) +
+            (SELECT COUNT(*) FROM quanlynv WHERE MaNVQuanLy = :maNV OR MaNVBiQuanLy = :maNV) +
+            (SELECT COUNT(*) FROM dontiep WHERE MaNV = :maNV) +
+            (SELECT COUNT(*) FROM phucvu WHERE MaNV = :maNV) +
+            (SELECT COUNT(*) FROM nguyenlieu WHERE MaNV = :maNV) +
+            (SELECT COUNT(*) FROM cosovatchat WHERE MaNV = :maNV)
+        )
+    """, nativeQuery = true)
+    long countRelatedRecords(@Param("maNV") String maNV);
+
+    @Query(value = """
         SELECT nv.HoVaTen AS tenNhanVien,
                ba.KhuVuc AS khuVuc,
                ba.MaBan AS maBan,

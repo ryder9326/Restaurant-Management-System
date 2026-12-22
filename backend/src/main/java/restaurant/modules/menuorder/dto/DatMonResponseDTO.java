@@ -28,4 +28,6 @@ public class DatMonResponseDTO {
     private TrangThaiDatMon trangThai;
     private String ghiChu;
     private BigDecimal thanhTien;
+    private Boolean daThanhToan;
+    private String maHD;
 }

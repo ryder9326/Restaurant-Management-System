@@ -31,6 +31,11 @@ public class BillingAndAnalyticsController {
                 .body(ApiResponse.success(created, "Tạo mã giảm giá thành công"));
     }
 
+    @GetMapping("/discounts")
+    public ResponseEntity<ApiResponse<List<GiamGiaDTO>>> getAllDiscounts() {
+        return ResponseEntity.ok(ApiResponse.success(billingService.getAllDiscounts()));
+    }
+
     @GetMapping("/discounts/active")
     public ResponseEntity<ApiResponse<List<GiamGiaDTO>>> getActiveDiscounts() {
         return ResponseEntity.ok(ApiResponse.success(billingService.getActiveDiscounts()));
@@ -65,13 +70,26 @@ public class BillingAndAnalyticsController {
                 .body(ApiResponse.success(receipt, "Thanh toán hóa đơn thành công"));
     }
 
+    @PostMapping("/checkout")
+    public ResponseEntity<ApiResponse<ThanhToanResponseDTO>> checkout(
+            @Valid @RequestBody CheckoutRequestDTO dto) {
+        ThanhToanResponseDTO receipt = billingService.checkout(dto);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success(receipt, "Thanh toán hóa đơn thành công"));
+    }
+
     @GetMapping("/payments/details")
     public ResponseEntity<ApiResponse<List<PaymentDetailProjection>>> getAllPaymentDetails() {
         return ResponseEntity.ok(ApiResponse.success(billingService.getAllPaymentDetails()));
     }
 
     @GetMapping("/analytics/best-selling-dishes")
-    public ResponseEntity<ApiResponse<List<BestSellingDishProjection>>> getBestSellingDishes() {
+    public ResponseEntity<ApiResponse<List<BestSellingDishProjection>>> getBestSellingDishes(
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate startDate,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate endDate) {
+        if (startDate != null || endDate != null) {
+            return ResponseEntity.ok(ApiResponse.success(billingService.getBestSellingDishesByDateRange(startDate, endDate)));
+        }
         return ResponseEntity.ok(ApiResponse.success(billingService.getBestSellingDishes()));
     }
 

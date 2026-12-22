@@ -11,6 +11,7 @@ import {
   UtensilsCrossed,
   X,
   Trash2,
+  UserRound,
 } from 'lucide-react';
 import type { ComponentType } from 'react';
 import { NavItemConfig, PageKey, User } from '../../types';
@@ -30,6 +31,7 @@ interface SidebarProps {
 const NAV_ICONS: Record<PageKey, ComponentType<{ className?: string }>> = {
   dashboard: LayoutDashboard,
   tables: Armchair,
+  customers: UserRound,
   orders: ClipboardList,
   kitchen: ChefHat,
   menu: UtensilsCrossed,

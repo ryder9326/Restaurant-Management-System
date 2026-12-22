@@ -81,6 +81,10 @@ export interface DiningTable {
   reservedCustomerPhone?: string | null;
   reservedGuestCount?: number | null;
   reservedAt?: string | null;
+  activeReservationCode?: string | null;
+  seatedCustomerCode?: string | null;
+  seatedCustomerName?: string | null;
+  seatedCustomerPhone?: string | null;
 }
 
 /**
@@ -188,6 +192,7 @@ export interface CreateOrderRequest {
   staffId: number;
   staffName?: string;
   guestCount: number;
+  customerCode?: string;
   note?: string;
   items: CreateOrderItemRequest[];
 }
@@ -278,6 +283,24 @@ export interface UpsertIngredientRequest {
   expiryDate: string;
   managerCode?: string;
   suppliers?: string[];
+}
+
+export interface CustomerSummary {
+  code: string;
+  fullName: string;
+  phone: string | null;
+  note: string | null;
+  paidInvoiceCount: number;
+  totalSpentVnd: number;
+  reservationCount: number;
+  usedDiscountCodes: string[];
+}
+
+export interface UpsertCustomerRequest {
+  code?: string;
+  fullName: string;
+  phone: string;
+  note?: string;
 }
 
 /**

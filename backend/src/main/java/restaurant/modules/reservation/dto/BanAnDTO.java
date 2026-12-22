@@ -33,4 +33,17 @@ public class BanAnDTO {
 
     @NotNull(message = "Trạng thái sử dụng bàn không được để trống")
     private TrangThaiBan trangThaiSuDung;
+
+    private String maKHangNgoi;
+
+    private String tenKHangNgoi;
+
+    private String sdtKHangNgoi;
+
+    public BanAnDTO(String maBan, String khuVuc, Integer sucChua, TrangThaiBan trangThaiSuDung) {
+        this.maBan = maBan;
+        this.khuVuc = khuVuc;
+        this.sucChua = sucChua;
+        this.trangThaiSuDung = trangThaiSuDung;
+    }
 }

@@ -48,6 +48,10 @@ public class DatBan {
     @JoinColumn(name = "MaBan")
     private BanAn banAn;
 
+    @Column(name = "TrangThai", length = 30, nullable = false)
+    @Builder.Default
+    private String trangThai = "Đang chờ";
+
     @ManyToMany(mappedBy = "danhSachDatBan", fetch = FetchType.LAZY)
     @Builder.Default
     private Set<HoaDon> danhSachHoaDon = new HashSet<>();

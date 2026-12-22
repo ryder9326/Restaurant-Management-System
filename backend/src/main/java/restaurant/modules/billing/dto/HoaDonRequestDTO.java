@@ -35,4 +35,7 @@ public class HoaDonRequestDTO {
 
     @Builder.Default
     private Set<String> maGiamGiaList = new HashSet<>();
+
+    @Builder.Default
+    private java.math.BigDecimal vatRate = java.math.BigDecimal.ZERO;
 }

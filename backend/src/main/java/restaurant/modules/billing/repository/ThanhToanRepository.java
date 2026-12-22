@@ -21,15 +21,19 @@ public interface ThanhToanRepository extends JpaRepository<ThanhToan, ThanhToanI
     boolean existsByHoaDon_MaHDAndTrangThai(String maHD, TrangThaiThanhToan trangThai);
 
     @Query(value = """
-        SELECT kh.HoVaTen AS tenKhachHang,
+        SELECT kh.MaKH AS maKH,
+               kh.HoVaTen AS tenKhachHang,
                hd.MaHD AS maHD,
                hd.TongTien AS tongTien,
+               hd.TienVAT AS tienVat,
                tt.GiamGia AS giamGia,
                tt.PhuongThuc AS phuongThuc,
-               tt.TrangThai AS trangThaiThanhToan
+               tt.TrangThai AS trangThaiThanhToan,
+               hd.ThoiGianTao AS thoiGianTao
         FROM thanhtoan tt
         JOIN khachhang kh ON tt.MaKH = kh.MaKH
         JOIN hoadon hd ON tt.MaHD = hd.MaHD
+        ORDER BY hd.ThoiGianTao DESC
     """, nativeQuery = true)
     List<PaymentDetailProjection> findAllCustomerPaymentDetails();
 }

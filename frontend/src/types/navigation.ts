@@ -3,6 +3,7 @@ import { UserRole } from './enums';
 export type PageKey =
   | 'dashboard'
   | 'tables'
+  | 'customers'
   | 'orders'
   | 'kitchen'
   | 'menu'

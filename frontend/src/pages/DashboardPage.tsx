@@ -26,9 +26,25 @@ import {
 } from 'recharts';
 import { ReportPrintPreviewModal } from '../components/reports/ReportPrintPreviewModal';
 import { useAsyncData } from '../hooks/useAsyncData';
-import { REPORT_REFERENCE_TODAY } from '../mocks';
 import { reportService } from '../services';
 import { MenuCategory, RevenueDatePreset, RevenueReport } from '../types';
+
+function getTodayIsoLocal(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function getDaysAgoIsoLocal(days: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() - days);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
 import {
   buildRevenueCsv,
   formatFullDateVi,
@@ -64,9 +80,10 @@ function formatCompactMillionVnd(value: number): string {
 }
 
 export function DashboardPage() {
+  const todayIso = getTodayIsoLocal();
   const [preset, setPreset] = useState<RevenueDatePreset>('LAST_7_DAYS');
-  const [customStart, setCustomStart] = useState('2026-11-10');
-  const [customEnd, setCustomEnd] = useState(REPORT_REFERENCE_TODAY);
+  const [customStart, setCustomStart] = useState(() => getDaysAgoIsoLocal(30));
+  const [customEnd, setCustomEnd] = useState(() => getTodayIsoLocal());
   const [chartStyle, setChartStyle] = useState<ChartStyle>('bar');
 
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
@@ -245,8 +262,7 @@ export function DashboardPage() {
                 type="date"
                 aria-label="Từ ngày"
                 value={customStart}
-                min="2026-10-22"
-                max={REPORT_REFERENCE_TODAY}
+                max={todayIso}
                 onChange={(e) => setCustomStart(e.target.value)}
                 className="h-9 rounded-lg border border-[#DCD7CE] bg-[#FAF9F7] px-2.5 text-xs text-[#1F1D1A] tabular-nums focus:border-[#C2572B] focus:bg-white focus:outline-none"
               />
@@ -257,8 +273,7 @@ export function DashboardPage() {
                 type="date"
                 aria-label="Đến ngày"
                 value={customEnd}
-                min="2026-10-22"
-                max={REPORT_REFERENCE_TODAY}
+                max={todayIso}
                 onChange={(e) => setCustomEnd(e.target.value)}
                 className="h-9 rounded-lg border border-[#DCD7CE] bg-[#FAF9F7] px-2.5 text-xs text-[#1F1D1A] tabular-nums focus:border-[#C2572B] focus:bg-white focus:outline-none"
               />

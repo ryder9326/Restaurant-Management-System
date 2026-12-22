@@ -113,7 +113,9 @@ public class InventoryServiceImpl implements InventoryService {
         NguyenLieu existing = nguyenLieuRepository.findById(maNguyenLieu)
                 .orElseThrow(() -> new ResourceNotFoundException("NguyenLieu", "maNguyenLieu", maNguyenLieu));
 
-        if (dto.getHanSuDung() != null && dto.getHanSuDung().isBefore(LocalDate.now())) {
+        if (dto.getHanSuDung() != null
+                && dto.getHanSuDung().isBefore(LocalDate.now())
+                && !dto.getHanSuDung().equals(existing.getHanSuDung())) {
             throw new BusinessConflictException(
                     ErrorCode.INGREDIENT_EXPIRED,
                     "Hạn sử dụng mới không được nằm trong quá khứ"
@@ -128,7 +130,11 @@ public class InventoryServiceImpl implements InventoryService {
             existing.setNhanVienQuanLy(resolveActiveManager(dto.getMaNVQuanLy()));
         }
         if (dto.getDanhSachNhaCungCap() != null) {
-            existing.setNhaCungCap(new java.util.HashSet<>(dto.getDanhSachNhaCungCap()));
+            java.util.Set<String> cleanedSuppliers = dto.getDanhSachNhaCungCap().stream()
+                    .filter(StringUtils::hasText)
+                    .map(String::trim)
+                    .collect(java.util.stream.Collectors.toSet());
+            existing.setNhaCungCap(cleanedSuppliers);
         }
 
         return inventoryMapper.toDTO(nguyenLieuRepository.save(existing));
@@ -162,7 +168,8 @@ public class InventoryServiceImpl implements InventoryService {
             );
         }
 
-        ingredient.setLuongTon(ingredient.getLuongTon().add(additionalQuantity));
+        BigDecimal currentStock = ingredient.getLuongTon() != null ? ingredient.getLuongTon() : BigDecimal.ZERO;
+        ingredient.setLuongTon(currentStock.add(additionalQuantity));
         return inventoryMapper.toDTO(nguyenLieuRepository.save(ingredient));
     }
 

@@ -20,6 +20,7 @@ public class HoaDonResponseDTO {
 
     private String maHD;
     private BigDecimal tongTien;
+    private BigDecimal tienVat;
     private Set<String> danhSachMaDatBan;
     private Set<String> danhSachMaGiamGia;
     private List<ChiTietMonHoaDonDTO> chiTietMonAn;

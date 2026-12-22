@@ -17,6 +17,26 @@ import java.util.List;
 @Repository
 public interface MonAnTrongHoaDonRepository extends JpaRepository<MonAnTrongHoaDon, MonAnTrongHoaDonId> {
 
+    boolean existsByThucDon_MaMon(String maMon);
+
+    @Query(value = """
+        SELECT td.TenMon AS tenMon,
+               SUM(mhd.SoLuong) AS tongSoLuongDaBan
+        FROM monantronghoadon mhd
+        JOIN thucdon td ON mhd.MaMon = td.MaMon
+        JOIN hoadon hd ON mhd.MaHD = hd.MaHD
+        LEFT JOIN thanhtoan tt ON hd.MaHD = tt.MaHD
+        WHERE (:startDate IS NULL OR DATE(hd.ThoiGianTao) >= :startDate)
+          AND (:endDate IS NULL OR DATE(hd.ThoiGianTao) <= :endDate)
+          AND (tt.TrangThai = 'Đã thanh toán' OR tt.TrangThai IS NULL)
+        GROUP BY td.MaMon, td.TenMon
+        ORDER BY tongSoLuongDaBan DESC
+    """, nativeQuery = true)
+    List<BestSellingDishProjection> findBestSellingDishesByDateRange(
+            @org.springframework.data.repository.query.Param("startDate") java.time.LocalDate startDate,
+            @org.springframework.data.repository.query.Param("endDate") java.time.LocalDate endDate
+    );
+
     @Query(value = """
         SELECT td.TenMon AS tenMon,
                SUM(mhd.SoLuong) AS tongSoLuongDaBan

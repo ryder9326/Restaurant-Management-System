@@ -20,6 +20,7 @@ import {
   MenuItem,
   MenuItemStatus,
   UpsertMenuItemRequest,
+  UserRole,
 } from '../types';
 import {
   formatVnd,
@@ -47,6 +48,12 @@ const STATUS_COLOR: Record<MenuItemStatus, string> = {
 
 export function MenuPage() {
   const restaurant = useOptionalRestaurant();
+  const canManageMenu =
+    !restaurant || restaurant.currentUser.role === UserRole.MANAGER;
+  const canToggleStock =
+    !restaurant ||
+    restaurant.currentUser.role === UserRole.MANAGER ||
+    restaurant.currentUser.role === UserRole.CHEF;
 
   const fetchMenu = useCallback(async () => {
     const res = await menuService.getMenuItems();
@@ -90,16 +97,21 @@ export function MenuPage() {
     });
   }, [items, categoryFilter, searchQuery]);
 
-  const availableCount = items.filter(
+  const activeItems = useMemo(
+    () => items.filter((item) => item.status !== MenuItemStatus.DISCONTINUED),
+    [items]
+  );
+
+  const availableCount = activeItems.filter(
     (item) => item.status === MenuItemStatus.AVAILABLE
   ).length;
-  const outOfStockCount = items.filter(
+  const outOfStockCount = activeItems.filter(
     (item) => item.status === MenuItemStatus.OUT_OF_STOCK
   ).length;
   const averagePriceVnd =
-    items.length > 0
+    activeItems.length > 0
       ? Math.round(
-          items.reduce((sum, item) => sum + item.priceVnd, 0) / items.length
+          activeItems.reduce((sum, item) => sum + item.priceVnd, 0) / activeItems.length
         )
       : 0;
 
@@ -193,14 +205,16 @@ export function MenuPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-[#C2572B] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#A5451E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C2572B] cursor-pointer whitespace-nowrap self-start sm:self-auto"
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          <span>Thêm món ăn</span>
-        </button>
+        {canManageMenu && (
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-[#C2572B] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#A5451E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C2572B] cursor-pointer whitespace-nowrap self-start sm:self-auto"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            <span>Thêm món ăn</span>
+          </button>
+        )}
       </div>
 
       {/* Dải chỉ số thực đơn */}
@@ -211,7 +225,7 @@ export function MenuPage() {
         <div className="px-5 py-4 space-y-1">
           <p className="text-xs font-medium text-[#6E675E]">Tổng số món</p>
           <p className="font-display text-xl font-bold text-[#1F1D1A] tabular-nums">
-            {loading ? '—' : items.length}
+            {loading ? '—' : activeItems.length}
           </p>
           <p className="text-xs text-[#7A7268]">5 danh mục ẩm thực Việt</p>
         </div>
@@ -375,19 +389,21 @@ export function MenuPage() {
                   <th scope="col" className="px-4 py-3 whitespace-nowrap">
                     Trạng thái
                   </th>
-                  <th
-                    scope="col"
-                    className="px-4 py-3 text-right whitespace-nowrap"
-                  >
-                    Thao tác
-                  </th>
+                  {canManageMenu && (
+                    <th
+                      scope="col"
+                      className="px-4 py-3 text-right whitespace-nowrap"
+                    >
+                      Thao tác
+                    </th>
+                  )}
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#EFECE6] text-sm">
                 {loading ? (
                   Array.from({ length: 5 }).map((_, idx) => (
                     <tr key={idx} className="h-16">
-                      {Array.from({ length: 5 }).map((__, colIdx) => (
+                      {Array.from({ length: canManageMenu ? 5 : 4 }).map((__, colIdx) => (
                         <td key={colIdx} className="px-5 py-3">
                           <div className="h-4 w-28 rounded bg-[#EFECE6] animate-pulse" />
                         </td>
@@ -397,7 +413,7 @@ export function MenuPage() {
                 ) : filteredItems.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={5}
+                      colSpan={canManageMenu ? 5 : 4}
                       className="px-5 py-12 text-center text-sm text-[#6E675E]"
                     >
                       Không tìm thấy món ăn nào phù hợp với bộ lọc hiện tại.
@@ -440,37 +456,45 @@ export function MenuPage() {
                         {formatVnd(item.priceVnd)}
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => handleToggleAvailability(item)}
-                          title="Nhấn để chuyển nhanh trạng thái Còn hàng / Hết nguyên liệu"
-                          className={`text-sm font-medium underline-offset-4 hover:underline cursor-pointer ${STATUS_COLOR[item.status]}`}
-                        >
-                          {MENU_STATUS_LABELS[item.status]}
-                        </button>
-                      </td>
-                      <td className="px-4 py-3 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center justify-end gap-1.5">
+                        {canToggleStock ? (
                           <button
                             type="button"
-                            onClick={() => openEditModal(item)}
-                            aria-label={`Sửa món ${item.name}`}
-                            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#DCD7CE] bg-white px-2.5 text-xs font-medium text-[#1F1D1A] transition-colors hover:border-[#C2572B]/50 hover:bg-[#FDF5F1] hover:text-[#9A3D18] focus-visible:outline-2 focus-visible:outline-[#C2572B] cursor-pointer whitespace-nowrap"
+                            onClick={() => handleToggleAvailability(item)}
+                            title="Nhấn để chuyển nhanh trạng thái Còn hàng / Hết nguyên liệu"
+                            className={`text-sm font-medium underline-offset-4 hover:underline cursor-pointer ${STATUS_COLOR[item.status]}`}
                           >
-                            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>Sửa</span>
+                            {MENU_STATUS_LABELS[item.status]}
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => setDeletingItem(item)}
-                            aria-label={`Xóa món ${item.name}`}
-                            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#DCD7CE] bg-white px-2.5 text-xs font-medium text-[#5E5850] transition-colors hover:border-[#F3C5C0] hover:bg-[#FEF3F2] hover:text-[#B91C1C] focus-visible:outline-2 focus-visible:outline-[#B91C1C] cursor-pointer whitespace-nowrap"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>Xóa</span>
-                          </button>
-                        </div>
+                        ) : (
+                          <span className={`text-sm font-medium ${STATUS_COLOR[item.status]}`}>
+                            {MENU_STATUS_LABELS[item.status]}
+                          </span>
+                        )}
                       </td>
+                      {canManageMenu && (
+                        <td className="px-4 py-3 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => openEditModal(item)}
+                              aria-label={`Sửa món ${item.name}`}
+                              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#DCD7CE] bg-white px-2.5 text-xs font-medium text-[#1F1D1A] transition-colors hover:border-[#C2572B]/50 hover:bg-[#FDF5F1] hover:text-[#9A3D18] focus-visible:outline-2 focus-visible:outline-[#C2572B] cursor-pointer whitespace-nowrap"
+                            >
+                              <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>Sửa</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setDeletingItem(item)}
+                              aria-label={`Xóa món ${item.name}`}
+                              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#DCD7CE] bg-white px-2.5 text-xs font-medium text-[#5E5850] transition-colors hover:border-[#F3C5C0] hover:bg-[#FEF3F2] hover:text-[#B91C1C] focus-visible:outline-2 focus-visible:outline-[#B91C1C] cursor-pointer whitespace-nowrap"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>Xóa</span>
+                            </button>
+                          </div>
+                        </td>
+                      )}
                     </tr>
                   ))
                 )}
@@ -524,13 +548,19 @@ export function MenuPage() {
                             <span aria-hidden="true"> · </span>
                             <span className="font-mono">{item.sku}</span>
                           </span>
-                          <button
-                            type="button"
-                            onClick={() => handleToggleAvailability(item)}
-                            className={`font-semibold hover:underline underline-offset-2 cursor-pointer whitespace-nowrap ${STATUS_COLOR[item.status]}`}
-                          >
-                            {MENU_STATUS_LABELS[item.status]}
-                          </button>
+                          {canToggleStock ? (
+                            <button
+                              type="button"
+                              onClick={() => handleToggleAvailability(item)}
+                              className={`font-semibold hover:underline underline-offset-2 cursor-pointer whitespace-nowrap ${STATUS_COLOR[item.status]}`}
+                            >
+                              {MENU_STATUS_LABELS[item.status]}
+                            </button>
+                          ) : (
+                            <span className={`font-semibold whitespace-nowrap ${STATUS_COLOR[item.status]}`}>
+                              {MENU_STATUS_LABELS[item.status]}
+                            </span>
+                          )}
                         </div>
 
                         <h2 className="font-display text-base font-semibold text-[#1F1D1A] leading-snug">
@@ -552,26 +582,28 @@ export function MenuPage() {
                           </p>
                         </div>
 
-                        <div className="inline-flex items-center gap-1.5 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => openEditModal(item)}
-                            aria-label={`Sửa món ${item.name}`}
-                            className="inline-flex h-8 items-center gap-1 rounded-md border border-[#DCD7CE] bg-white px-2.5 text-xs font-medium text-[#1F1D1A] transition-colors hover:border-[#C2572B]/50 hover:bg-[#FDF5F1] hover:text-[#9A3D18] cursor-pointer whitespace-nowrap"
-                          >
-                            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>Sửa</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setDeletingItem(item)}
-                            aria-label={`Xóa món ${item.name}`}
-                            className="inline-flex h-8 items-center gap-1 rounded-md border border-[#DCD7CE] bg-white px-2.5 text-xs font-medium text-[#5E5850] transition-colors hover:border-[#F3C5C0] hover:bg-[#FEF3F2] hover:text-[#B91C1C] cursor-pointer whitespace-nowrap"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>Xóa</span>
-                          </button>
-                        </div>
+                        {canManageMenu && (
+                          <div className="inline-flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => openEditModal(item)}
+                              aria-label={`Sửa món ${item.name}`}
+                              className="inline-flex h-8 items-center gap-1 rounded-md border border-[#DCD7CE] bg-white px-2.5 text-xs font-medium text-[#1F1D1A] transition-colors hover:border-[#C2572B]/50 hover:bg-[#FDF5F1] hover:text-[#9A3D18] cursor-pointer whitespace-nowrap"
+                            >
+                              <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>Sửa</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setDeletingItem(item)}
+                              aria-label={`Xóa món ${item.name}`}
+                              className="inline-flex h-8 items-center gap-1 rounded-md border border-[#DCD7CE] bg-white px-2.5 text-xs font-medium text-[#5E5850] transition-colors hover:border-[#F3C5C0] hover:bg-[#FEF3F2] hover:text-[#B91C1C] cursor-pointer whitespace-nowrap"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>Xóa</span>
+                            </button>
+                          </div>
+                        )}
                       </div>
                     </div>
                   </article>
@@ -583,7 +615,7 @@ export function MenuPage() {
 
         <div className="flex items-center justify-between border-t border-[#E6E2DC] bg-[#FAF9F7] px-5 py-3 text-xs text-[#6E675E]">
           <span className="tabular-nums">
-            Hiển thị {filteredItems.length} / {items.length} món ăn
+            Hiển thị {filteredItems.length} / {activeItems.length} món ăn
           </span>
         </div>
       </section>

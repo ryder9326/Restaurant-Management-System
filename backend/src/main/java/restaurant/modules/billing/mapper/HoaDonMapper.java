@@ -51,6 +51,7 @@ public class HoaDonMapper {
         return HoaDonResponseDTO.builder()
                 .maHD(entity.getMaHD())
                 .tongTien(entity.getTongTien())
+                .tienVat(entity.getTienVat() != null ? entity.getTienVat() : BigDecimal.ZERO)
                 .danhSachMaDatBan(entity.getDanhSachDatBan() == null
                         ? Collections.emptySet()
                         : entity.getDanhSachDatBan().stream()
@@ -84,6 +85,7 @@ public class HoaDonMapper {
                 .tenKhachHang(entity.getKhachHang().getHoVaTen())
                 .maHD(entity.getHoaDon().getMaHD())
                 .tongTienThanhToan(entity.getHoaDon().getTongTien())
+                .tienVat(entity.getHoaDon().getTienVat() != null ? entity.getHoaDon().getTienVat() : BigDecimal.ZERO)
                 .tongTienGiamGia(entity.getGiamGia())
                 .phuongThuc(entity.getPhuongThuc())
                 .trangThai(entity.getTrangThai())

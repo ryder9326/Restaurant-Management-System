@@ -15,6 +15,9 @@ interface BackendBanAnDTO {
   khuVuc: string;
   sucChua: number;
   trangThaiSuDung: BackendTableStatus;
+  maKHangNgoi?: string | null;
+  tenKHangNgoi?: string | null;
+  sdtKHangNgoi?: string | null;
 }
 
 interface BackendKhachHangDTO {
@@ -208,6 +211,10 @@ function mapBackendToDiningTable(dto: BackendBanAnDTO): DiningTable {
     reservedGuestCount:
       status === TableStatus.RESERVED ? (meta?.reservedGuestCount ?? null) : null,
     reservedAt: status === TableStatus.RESERVED ? (meta?.reservedAt ?? null) : null,
+    activeReservationCode: null,
+    seatedCustomerCode: status === TableStatus.OCCUPIED ? (dto.maKHangNgoi ?? null) : null,
+    seatedCustomerName: status === TableStatus.OCCUPIED ? (dto.tenKHangNgoi ?? null) : null,
+    seatedCustomerPhone: status === TableStatus.OCCUPIED ? (dto.sdtKHangNgoi ?? null) : null,
   };
 }
 
@@ -226,12 +233,10 @@ async function findOrRegisterCustomer(name: string, phone: string): Promise<stri
     // Khách chưa tồn tại -> tạo mới bên dưới
   }
 
-  const suffix = String(Date.now()).slice(-6);
-  const newCustomer: BackendKhachHangDTO = {
-    maKH: `KH${suffix}`,
+  const newCustomer = {
     hoVaTen: name.trim(),
     sdt: cleanPhone,
-    ghiChu: 'Đăng ký khi đặt bàn trên POS',
+    ghiChu: 'Đăng ký khi đặt bàn',
   };
 
   const created = await apiRequest<BackendKhachHangDTO>('/reservations/customers', {
@@ -242,16 +247,76 @@ async function findOrRegisterCustomer(name: string, phone: string): Promise<stri
   return created.data.maKH;
 }
 
+interface BackendReservationDetailProjection {
+  maDatBan: string;
+  maBan?: string | null;
+  maKH?: string | null;
+  soLuongKhach?: number | null;
+  hoVaTen?: string | null;
+  sdt?: string | null;
+  khuVuc?: string | null;
+  thoiGianDat?: string | null;
+}
+
 /**
- * GET /api/v1/reservations/tables
+ * GET /api/v1/reservations/tables (+ đồng bộ thông tin đặt bàn thực tế từ /reservations/bookings/details khi role được phép)
  */
-export async function getTables(): Promise<ApiResponse<DiningTable[]>> {
-  const res = await apiRequest<BackendBanAnDTO[]>('/reservations/tables', {
-    method: 'GET',
+export async function getTables(options?: {
+  includeBookings?: boolean;
+}): Promise<ApiResponse<DiningTable[]>> {
+  const includeBookings = options?.includeBookings ?? true;
+  const requests: [
+    Promise<ApiResponse<BackendBanAnDTO[]>>,
+    Promise<ApiResponse<BackendReservationDetailProjection[]>>
+  ] = [
+    apiRequest<BackendBanAnDTO[]>('/reservations/tables', { method: 'GET' }),
+    includeBookings
+      ? apiRequest<BackendReservationDetailProjection[]>('/reservations/bookings/details', { method: 'GET' })
+      : Promise.resolve({
+          success: true,
+          message: '',
+          data: [],
+          timestamp: new Date().toISOString(),
+        }),
+  ];
+
+  const [tablesRes, bookingsRes] = await Promise.allSettled(requests);
+
+  if (tablesRes.status === 'rejected') {
+    throw tablesRes.reason;
+  }
+
+  const res = tablesRes.value;
+  const latestBookingByMaBan = new Map<string, BackendReservationDetailProjection>();
+  if (bookingsRes.status === 'fulfilled') {
+    for (const row of bookingsRes.value.data || []) {
+      if (row.maBan && !latestBookingByMaBan.has(row.maBan)) {
+        latestBookingByMaBan.set(row.maBan, row);
+      }
+    }
+  }
+
+  const mapped = (res.data || []).map((dto) => {
+    const table = mapBackendToDiningTable(dto);
+    if (table.status === TableStatus.RESERVED) {
+      const booking = latestBookingByMaBan.get(dto.maBan);
+      if (booking) {
+        return {
+          ...table,
+          activeReservationCode: booking.maDatBan ?? null,
+          reservedCustomerName: table.reservedCustomerName ?? booking.hoVaTen ?? null,
+          reservedCustomerPhone: table.reservedCustomerPhone ?? booking.sdt ?? null,
+          reservedGuestCount: table.reservedGuestCount ?? booking.soLuongKhach ?? null,
+          reservedAt: table.reservedAt ?? booking.thoiGianDat ?? null,
+        };
+      }
+    }
+    return table;
   });
+
   return {
     ...res,
-    data: (res.data || []).map(mapBackendToDiningTable),
+    data: mapped,
   };
 }
 
@@ -283,6 +348,41 @@ export async function updateTableStatus(
   status: TableStatus
 ): Promise<ApiResponse<DiningTable>> {
   return updateTableDetails(id, { status });
+}
+
+export async function seatCustomerAtTable(
+  tableId: number,
+  customerCode: string
+): Promise<void> {
+  const maBan = idToMaBanMap.get(tableId);
+  if (!maBan) {
+    throw new Error(`Không tìm thấy mã bàn tương ứng với #${tableId}.`);
+  }
+  const query = new URLSearchParams({ maKH: customerCode, maBan });
+  await apiRequest<void>(`/reservations/seat?${query.toString()}`, {
+    method: 'POST',
+  });
+}
+
+export async function cancelReservation(
+  tableId: number,
+  maDatBan?: string | null
+): Promise<void> {
+  const maBan = idToMaBanMap.get(tableId);
+  if (!maBan) {
+    throw new Error(`Không tìm thấy mã bàn tương ứng với #${tableId}.`);
+  }
+  if (maDatBan && maDatBan.trim()) {
+    await apiRequest<void>(`/reservations/bookings/${encodeURIComponent(maDatBan.trim())}`, {
+      method: 'DELETE',
+    });
+  } else {
+    await apiRequest<BackendBanAnDTO>(
+      `/reservations/tables/${encodeURIComponent(maBan)}/status?status=TRONG`,
+      { method: 'PATCH' }
+    );
+  }
+  clearTableUiMeta(maBan);
 }
 
 export async function updateTableDetails(
@@ -336,7 +436,7 @@ export async function updateTableDetails(
       reservedCustomerName: payload.reservedCustomerName.trim(),
       reservedCustomerPhone: normalizePhoneDigits(payload.reservedCustomerPhone),
       reservedGuestCount: bookingBody.soLuongKhach,
-      reservedAt: payload.reservedAt || bookingBody.thoiGianDat,
+      reservedAt: bookingBody.thoiGianDat,
     });
 
     return {

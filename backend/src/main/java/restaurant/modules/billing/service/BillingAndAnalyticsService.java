@@ -13,6 +13,8 @@ public interface BillingAndAnalyticsService {
 
     GiamGiaDTO createDiscount(GiamGiaDTO dto);
 
+    List<GiamGiaDTO> getAllDiscounts();
+
     List<GiamGiaDTO> getActiveDiscounts();
 
     void deleteDiscount(String code);
@@ -23,7 +25,11 @@ public interface BillingAndAnalyticsService {
 
     ThanhToanResponseDTO processPayment(ThanhToanRequestDTO dto);
 
+    ThanhToanResponseDTO checkout(CheckoutRequestDTO dto);
+
     List<BestSellingDishProjection> getBestSellingDishes();
+
+    List<BestSellingDishProjection> getBestSellingDishesByDateRange(java.time.LocalDate startDate, java.time.LocalDate endDate);
 
     List<AreaRevenueStatProjection> getRevenueStatsByArea();
 

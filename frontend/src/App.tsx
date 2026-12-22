@@ -3,6 +3,7 @@ import { LoginScreen } from './components/auth/LoginScreen';
 import { AppLayout } from './components/layout/AppLayout';
 import { RestaurantProvider } from './context/RestaurantContext';
 import {
+  CustomersPage,
   DashboardPage,
   DiscountsPage,
   EmployeesPage,
@@ -18,7 +19,7 @@ import { AUTH_EXPIRED_EVENT, authService } from './services';
 import { LoginResponse, PageKey, User } from './types';
 import {
   canUserAccessPage,
-  getDefaultPageForRole,
+  getDefaultPageForUser,
   getMenuItemsForUser,
   getNavItemByKey,
 } from './utils';
@@ -38,7 +39,7 @@ export default function App() {
         const sessionUser = res.data?.user ?? null;
         if (sessionUser) {
           setUser(sessionUser);
-          setActivePage(getDefaultPageForRole(sessionUser.role));
+          setActivePage(getDefaultPageForUser(sessionUser));
         }
       })
       .finally(() => {
@@ -69,7 +70,7 @@ export default function App() {
   function handleLoginSuccess(session: LoginResponse) {
     setSessionNotice(null);
     setUser(session.user);
-    setActivePage(getDefaultPageForRole(session.user.role));
+    setActivePage(getDefaultPageForUser(session.user));
   }
 
   async function handleLogout() {
@@ -104,7 +105,7 @@ export default function App() {
 
   const safeActivePage = canUserAccessPage(user, activePage)
     ? activePage
-    : getDefaultPageForRole(user.role);
+    : getDefaultPageForUser(user);
 
   const activeNavItem = getNavItemByKey(safeActivePage);
 
@@ -114,6 +115,8 @@ export default function App() {
         return <DashboardPage />;
       case 'tables':
         return <TablesPage />;
+      case 'customers':
+        return <CustomersPage />;
       case 'orders':
         return <OrdersPage />;
       case 'kitchen':

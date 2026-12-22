@@ -333,7 +333,7 @@ export async function updateMenuItem(
 }
 
 /**
- * Cập nhật nhanh trạng thái món (Còn món / Tạm hết / Ngừng bán) qua PUT /menu-orders/menu/{maMon}
+ * Cập nhật nhanh trạng thái món (Còn món / Tạm hết / Ngừng bán) qua PATCH /menu-orders/menu/{maMon}/status
  */
 export async function updateMenuItemStatus(
   id: number,
@@ -344,29 +344,10 @@ export async function updateMenuItemStatus(
     throw new Error(`Không tìm thấy món ăn mã #${id}.`);
   }
 
-  let existingBe = beMenuCacheByMaMon.get(targetMaMon);
-  if (!existingBe) {
-    await getMenuItems();
-    existingBe = beMenuCacheByMaMon.get(targetMaMon);
-  }
-  if (!existingBe) {
-    throw new Error(`Không tìm thấy thông tin món ăn ${targetMaMon}.`);
-  }
-
-  const body: BackendThucDonDTO = {
-    maMon: existingBe.maMon,
-    tenMon: existingBe.tenMon,
-    moTa: existingBe.moTa ?? '',
-    giaBan: existingBe.giaBan,
-    trangThaiMon: mapFeStatusToBe(status),
-    maNguyenLieuList: existingBe.maNguyenLieuList ?? [],
-  };
-
   const res = await apiRequest<BackendThucDonDTO>(
-    `/menu-orders/menu/${encodeURIComponent(targetMaMon)}`,
+    `/menu-orders/menu/${encodeURIComponent(targetMaMon)}/status?status=${encodeURIComponent(mapFeStatusToBe(status))}`,
     {
-      method: 'PUT',
-      body,
+      method: 'PATCH',
     }
   );
 

@@ -24,12 +24,6 @@ interface BackendBestSellingDishProjection {
   tongSoLuongDaBan: number;
 }
 
-interface BackendAreaRevenueStatProjection {
-  khuVuc: string;
-  soLuongHoaDon: number;
-  tongDoanhThu: number;
-}
-
 const ORDERED_CATEGORIES: MenuCategory[] = [
   MenuCategory.MAIN_COURSE,
   MenuCategory.SOUP_HOTPOT,
@@ -78,24 +72,19 @@ export async function getRevenueReport(
     query.endDate
   );
 
-  const [bestSellingRes, areaStatsRes, invoicesRes, menuRes] =
+  const [bestSellingRes, , invoicesRes, menuRes] =
     await Promise.allSettled([
       apiRequest<BackendBestSellingDishProjection[]>(
-        '/billing/analytics/best-selling-dishes',
+        `/billing/analytics/best-selling-dishes?startDate=${encodeURIComponent(startDate)}&endDate=${encodeURIComponent(endDate)}`,
         { method: 'GET' }
       ),
-      apiRequest<BackendAreaRevenueStatProjection[]>(
-        '/billing/analytics/revenue-by-area',
-        { method: 'GET' }
-      ),
+      Promise.resolve(null),
       invoiceService.getInvoices(),
       menuService.getMenuItems(),
     ]);
 
   const bestSellingRaw =
     bestSellingRes.status === 'fulfilled' ? bestSellingRes.value.data || [] : [];
-  const areaStatsRaw =
-    areaStatsRes.status === 'fulfilled' ? areaStatsRes.value.data || [] : [];
   const invoices =
     invoicesRes.status === 'fulfilled' ? invoicesRes.value.data || [] : [];
   const menuItems =
@@ -190,16 +179,6 @@ export async function getRevenueReport(
       invoiceCount: bucket.invoiceCount,
     }));
 
-  // Nếu chưa có hóa đơn nào trong khoảng lọc nhưng DB đã có doanh thu khu vực, hiển thị tổng hợp vào ngày cuối
-  const areaTotalRevenue = areaStatsRaw.reduce(
-    (sum, item) => sum + (Number(item.tongDoanhThu) || 0),
-    0
-  );
-  const areaTotalInvoices = areaStatsRaw.reduce(
-    (sum, item) => sum + (Number(item.soLuongHoaDon) || 0),
-    0
-  );
-
   const totalRevenueFromPayments = dailySeries.reduce(
     (sum, p) => sum + p.revenueVnd,
     0
@@ -209,21 +188,8 @@ export async function getRevenueReport(
     0
   );
 
-  const totalRevenueVnd =
-    totalRevenueFromPayments > 0 ? totalRevenueFromPayments : areaTotalRevenue;
-  const totalInvoices =
-    totalInvoicesFromPayments > 0 ? totalInvoicesFromPayments : areaTotalInvoices;
-
-  if (dailySeries.length === 0 && totalRevenueVnd > 0) {
-    dailySeries = [
-      {
-        date: endDate,
-        label: formatShortDate(endDate),
-        revenueVnd: totalRevenueVnd,
-        invoiceCount: totalInvoices,
-      },
-    ];
-  }
+  const totalRevenueVnd = totalRevenueFromPayments;
+  const totalInvoices = totalInvoicesFromPayments;
 
   const averageOrderValueVnd =
     totalInvoices > 0 ? Math.round(totalRevenueVnd / totalInvoices) : 0;

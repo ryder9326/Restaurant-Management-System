@@ -21,6 +21,7 @@ public interface DatBanRepository extends JpaRepository<DatBan, String> {
     @Query("""
         SELECT COUNT(db) > 0 FROM DatBan db
         WHERE db.banAn.maBan = :maBan
+          AND db.trangThai = 'Đang chờ'
           AND db.thoiGianDat BETWEEN :startWindow AND :endWindow
     """)
     boolean existsOverlappingReservation(
@@ -29,8 +30,13 @@ public interface DatBanRepository extends JpaRepository<DatBan, String> {
             @Param("endWindow") LocalDateTime endWindow
     );
 
+    List<DatBan> findByBanAn_MaBanAndTrangThai(String maBan, String trangThai);
+
     @Query(value = """
         SELECT db.MaDatBan AS maDatBan,
+               db.MaBan AS maBan,
+               kh.MaKH AS maKH,
+               db.SoLuongKhach AS soLuongKhach,
                kh.HoVaTen AS hoVaTen,
                kh.SDT AS sdt,
                ba.KhuVuc AS khuVuc,
@@ -39,6 +45,7 @@ public interface DatBanRepository extends JpaRepository<DatBan, String> {
         JOIN dattruoc dt ON db.MaDatBan = dt.MaDatBan
         JOIN khachhang kh ON dt.MaKH = kh.MaKH
         JOIN banan ba ON db.MaBan = ba.MaBan
+        WHERE db.TrangThai = 'Đang chờ'
         ORDER BY db.ThoiGianDat DESC
     """, nativeQuery = true)
     List<ReservationDetailProjection> findAllReservationDetails();

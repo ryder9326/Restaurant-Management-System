@@ -1,5 +1,11 @@
 import { NavItemConfig, PageKey, User, UserRole } from '../types';
-import { canAccessBilling } from './permissions';
+import {
+  canAccessBilling,
+  canAccessMenuPage,
+  canAccessOrders,
+  canAccessTables,
+  canManageReservations,
+} from './permissions';
 
 export const NAVIGATION_ITEMS: NavItemConfig[] = [
   {
@@ -13,6 +19,13 @@ export const NAVIGATION_ITEMS: NavItemConfig[] = [
     key: 'tables',
     label: 'Sơ đồ bàn',
     shortDescription: 'Theo dõi trạng thái bàn trống, đang phục vụ và lịch đặt bàn theo khu vực.',
+    section: 'Vận hành',
+    allowedRoles: [UserRole.MANAGER, UserRole.STAFF],
+  },
+  {
+    key: 'customers',
+    label: 'Khách hàng',
+    shortDescription: 'Quản lý hồ sơ khách hàng, số điện thoại, ghi chú và lịch sử chi tiêu.',
     section: 'Vận hành',
     allowedRoles: [UserRole.MANAGER, UserRole.STAFF],
   },
@@ -89,6 +102,18 @@ export function canUserAccessPage(user: User, pageKey: PageKey): boolean {
   if (BILLING_PAGES.has(pageKey)) {
     return canAccessBilling(user);
   }
+  if (pageKey === 'tables') {
+    return canAccessTables(user);
+  }
+  if (pageKey === 'customers') {
+    return canManageReservations(user);
+  }
+  if (pageKey === 'orders') {
+    return canAccessOrders(user);
+  }
+  if (pageKey === 'menu') {
+    return canAccessMenuPage(user);
+  }
   return canAccessPage(user.role, pageKey);
 }
 
@@ -105,6 +130,18 @@ export function getDefaultPageForRole(role: UserRole): PageKey {
     case UserRole.CHEF:
       return 'kitchen';
   }
+}
+
+export function getDefaultPageForUser(user: User): PageKey {
+  const normalized = user.backendRole
+    ?.trim()
+    .toUpperCase()
+    .replace(/^ROLE_/, '');
+  if (normalized === 'CASHIER') return 'invoices';
+  if (normalized === 'INVENTORY_STAFF') return 'kitchen';
+  if (normalized === 'RECEPTIONIST' || normalized === 'WAITER') return 'tables';
+  if (normalized === 'ADMIN' || normalized === 'MANAGER') return 'dashboard';
+  return getDefaultPageForRole(user.role);
 }
 
 export function getNavItemByKey(pageKey: PageKey): NavItemConfig {

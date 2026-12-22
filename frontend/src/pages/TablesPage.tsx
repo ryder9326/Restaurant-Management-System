@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { useRestaurant } from '../context/RestaurantContext';
+import { customerService, tableService } from '../services';
 import {
   DiningTable,
   OrderStatus,
@@ -20,8 +21,11 @@ import {
 } from '../types';
 import {
   canAccessBilling,
+  canAccessOrders,
+  canManageReservations,
   formatDateTimeVi,
   formatVnd,
+  normalizePhoneDigits,
   TABLE_AREA_LABELS,
 } from '../utils';
 
@@ -103,6 +107,8 @@ export function TablesPage() {
   } = useRestaurant();
 
   const allowBilling = canAccessBilling(currentUser);
+  const allowOrders = canAccessOrders(currentUser);
+  const allowManageReservations = canManageReservations(currentUser);
 
   const [areaFilter, setAreaFilter] = useState<AreaFilter>('ALL');
   const [selectedTableId, setSelectedTableId] = useState<number | null>(null);
@@ -120,6 +126,21 @@ export function TablesPage() {
   const [arrivalTime, setArrivalTime] = useState('19:00');
   const [reserveFormError, setReserveFormError] = useState<string | null>(null);
 
+  // Form nhận bàn ngay (bắt buộc SĐT khách để quản lý lịch sử & voucher)
+  const [showCheckInForm, setShowCheckInForm] = useState(false);
+  const [checkInPhone, setCheckInPhone] = useState('');
+  const [checkInName, setCheckInName] = useState('');
+  const [checkInNote, setCheckInNote] = useState('');
+  const [checkInFoundCustomer, setCheckInFoundCustomer] = useState<{
+    code: string;
+    fullName: string;
+    phone: string | null;
+    note: string | null;
+  } | null>(null);
+  const [checkInNotFound, setCheckInNotFound] = useState(false);
+  const [checkInError, setCheckInError] = useState<string | null>(null);
+  const [lookingUpPhone, setLookingUpPhone] = useState(false);
+
   // Xác nhận hủy đặt bàn
   const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
 
@@ -130,13 +151,20 @@ export function TablesPage() {
     }
   }, [tables, selectedTableId]);
 
-  // Reset form đặt bàn khi chuyển sang bàn khác
+  // Reset form đặt bàn / nhận bàn khi chuyển sang bàn khác
   useEffect(() => {
     setShowReserveForm(false);
     setReserveFormError(null);
     setGuestName('');
     setGuestPhone('');
     setArrivalTime('19:00');
+    setShowCheckInForm(false);
+    setCheckInPhone('');
+    setCheckInName('');
+    setCheckInNote('');
+    setCheckInFoundCustomer(null);
+    setCheckInNotFound(false);
+    setCheckInError(null);
   }, [selectedTableId]);
 
   const selectedTable: DiningTable | null = useMemo(
@@ -184,16 +212,34 @@ export function TablesPage() {
     setBusyAction(true);
     setFeedback(null);
     try {
-      await updateTable(table.id, {
-        status: TableStatus.OCCUPIED,
-        reservedCustomerName: null,
-        reservedCustomerPhone: null,
-        reservedGuestCount: null,
-        reservedAt: null,
-      });
+      let customerCode: string | null = null;
+      if (table.reservedCustomerPhone) {
+        try {
+          const found = await customerService.getCustomerByPhone(
+            table.reservedCustomerPhone
+          );
+          customerCode = found.data.code;
+        } catch {
+          // Chưa có hồ sơ -> cho phép cập nhật khi gọi món
+        }
+      }
+      if (customerCode) {
+        await tableService.seatCustomerAtTable(table.id, customerCode);
+      } else {
+        setFeedback({
+          type: 'error',
+          message:
+            'Không tìm thấy hồ sơ khách hàng theo SĐT đặt bàn. Vui lòng tạo hồ sơ khách hàng trước khi nhận bàn.',
+        });
+        setBusyAction(false);
+        return;
+      }
+      await refreshAll();
       setFeedback({
         type: 'success',
-        message: `Đã nhận ${table.tableName}. Bạn có thể chuyển sang màn hình gọi món ngay.`,
+        message: allowOrders
+          ? `Đã nhận ${table.tableName}. Bạn có thể chuyển sang màn hình gọi món ngay.`
+          : `Đã nhận ${table.tableName}. Phục vụ hoặc Thu ngân có thể tiếp nhận gọi món cho bàn này.`,
       });
     } catch (err) {
       setFeedback({
@@ -206,19 +252,91 @@ export function TablesPage() {
     }
   }
 
+  async function handleLookupCheckInPhone() {
+    const cleanPhone = normalizePhoneDigits(checkInPhone);
+    if (!/^(0|\+84)\d{8,10}$/.test(cleanPhone)) {
+      setCheckInError('Số điện thoại không hợp lệ (ví dụ: 0912345678).');
+      return;
+    }
+    setLookingUpPhone(true);
+    setCheckInError(null);
+    setCheckInFoundCustomer(null);
+    setCheckInNotFound(false);
+    try {
+      const res = await customerService.getCustomerByPhone(cleanPhone);
+      setCheckInFoundCustomer(res.data);
+      setCheckInName(res.data.fullName);
+    } catch {
+      setCheckInNotFound(true);
+    } finally {
+      setLookingUpPhone(false);
+    }
+  }
+
+  async function handleSubmitWalkInCheckIn(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedTable) return;
+    setCheckInError(null);
+
+    const cleanPhone = normalizePhoneDigits(checkInPhone);
+    if (!/^(0|\+84)\d{8,10}$/.test(cleanPhone)) {
+      setCheckInError('Vui lòng nhập số điện thoại hợp lệ (ví dụ: 0912345678).');
+      return;
+    }
+
+    setBusyAction(true);
+    setFeedback(null);
+    try {
+      let customer = checkInFoundCustomer;
+      if (!customer) {
+        try {
+          const foundRes = await customerService.getCustomerByPhone(cleanPhone);
+          customer = foundRes.data;
+          setCheckInFoundCustomer(foundRes.data);
+        } catch {
+          if (checkInName.trim().length < 2) {
+            setCheckInNotFound(true);
+            setCheckInError(
+              'Khách mới chưa có trong hệ thống. Vui lòng nhập họ và tên để tạo hồ sơ.'
+            );
+            setBusyAction(false);
+            return;
+          }
+          const created = await customerService.createCustomer({
+            fullName: checkInName.trim(),
+            phone: cleanPhone,
+            note: checkInNote.trim() || undefined,
+          });
+          customer = created.data;
+        }
+      }
+
+      await tableService.seatCustomerAtTable(selectedTable.id, customer.code);
+      await refreshAll();
+      setShowCheckInForm(false);
+      setFeedback({
+        type: 'success',
+        message: `Đã nhận ${selectedTable.tableName} cho khách "${customer.fullName}" (${customer.code}).`,
+      });
+    } catch (err) {
+      setCheckInError(
+        err instanceof Error ? err.message : 'Không thể nhận bàn lúc này.'
+      );
+    } finally {
+      setBusyAction(false);
+    }
+  }
+
   async function handleConfirmCancelReservation() {
     if (!selectedTable) return;
     setBusyAction(true);
     setFeedback(null);
     try {
-      await updateTable(selectedTable.id, {
-        status: TableStatus.AVAILABLE,
-        currentOrderId: null,
-        reservedCustomerName: null,
-        reservedCustomerPhone: null,
-        reservedGuestCount: null,
-        reservedAt: null,
-      });
+      await tableService.cancelReservation(
+        selectedTable.id,
+        selectedTable.activeReservationCode
+      );
+      await refreshAll();
       setConfirmCancelOpen(false);
       setFeedback({
         type: 'success',
@@ -290,7 +408,11 @@ export function TablesPage() {
     setReserveFormError(null);
     setFeedback(null);
     try {
-      const isoArrival = `2026-11-20T${arrivalTime || '19:00'}:00+07:00`;
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      const isoArrival = `${yyyy}-${mm}-${dd}T${arrivalTime || '19:00'}:00+07:00`;
       await updateTable(selectedTable.id, {
         status: TableStatus.RESERVED,
         reservedCustomerName: trimmedName,
@@ -656,27 +778,33 @@ export function TablesPage() {
                       </dl>
                     </div>
 
-                    <div className="space-y-2.5">
-                      <button
-                        type="button"
-                        disabled={busyAction}
-                        onClick={() => void handleCheckInTable(selectedTable)}
-                        className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#C2572B] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#A5451E] disabled:opacity-60 cursor-pointer"
-                      >
-                        <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                        <span>Nhận bàn</span>
-                      </button>
+                    {allowManageReservations ? (
+                      <div className="space-y-2.5">
+                        <button
+                          type="button"
+                          disabled={busyAction}
+                          onClick={() => void handleCheckInTable(selectedTable)}
+                          className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#C2572B] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#A5451E] disabled:opacity-60 cursor-pointer"
+                        >
+                          <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                          <span>Nhận bàn</span>
+                        </button>
 
-                      <button
-                        type="button"
-                        disabled={busyAction}
-                        onClick={() => setConfirmCancelOpen(true)}
-                        className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-[#F3C5C0] bg-white px-4 text-sm font-medium text-[#B91C1C] transition-colors hover:bg-[#FEF3F2] disabled:opacity-60 cursor-pointer"
-                      >
-                        <XCircle className="h-4 w-4" aria-hidden="true" />
-                        <span>Hủy đặt bàn</span>
-                      </button>
-                    </div>
+                        <button
+                          type="button"
+                          disabled={busyAction}
+                          onClick={() => setConfirmCancelOpen(true)}
+                          className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-[#F3C5C0] bg-white px-4 text-sm font-medium text-[#B91C1C] transition-colors hover:bg-[#FEF3F2] disabled:opacity-60 cursor-pointer"
+                        >
+                          <XCircle className="h-4 w-4" aria-hidden="true" />
+                          <span>Hủy đặt bàn</span>
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="rounded-lg border border-[#E6E2DC] bg-[#FAF9F7] px-3.5 py-2.5 text-xs text-[#5E5850]">
+                        Chỉ Lễ tân hoặc Quản lý được nhận bàn / hủy đặt bàn.
+                      </div>
+                    )}
                   </>
                 )}
 
@@ -687,6 +815,22 @@ export function TablesPage() {
                       <h3 className="text-xs font-semibold uppercase tracking-wide text-[#6E675E]">
                         Tình trạng phục vụ hiện tại
                       </h3>
+
+                      {selectedTable.seatedCustomerName && (
+                        <div className="rounded-lg border border-[#E6E2DC] bg-[#FDF9F5] px-4 py-3 text-xs space-y-1">
+                          <p className="font-semibold text-[#1F1D1A]">
+                            Khách đang ngồi: {selectedTable.seatedCustomerName}
+                            {selectedTable.seatedCustomerCode
+                              ? ` (${selectedTable.seatedCustomerCode})`
+                              : ''}
+                          </p>
+                          {selectedTable.seatedCustomerPhone && (
+                            <p className="text-[#5E5850] tabular-nums">
+                              SĐT: {selectedTable.seatedCustomerPhone}
+                            </p>
+                          )}
+                        </div>
+                      )}
 
                       {selectedTableActiveOrder ? (
                         <div className="rounded-lg border border-[#E6E2DC] bg-[#FAF9F7] p-4 space-y-2.5 text-sm">
@@ -733,14 +877,21 @@ export function TablesPage() {
                     </div>
 
                     <div className="space-y-2.5">
-                      <button
-                        type="button"
-                        onClick={() => goToPosForTable(selectedTable.id)}
-                        className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#C2572B] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#A5451E] cursor-pointer"
-                      >
-                        <ClipboardList className="h-4 w-4" aria-hidden="true" />
-                        <span>Chuyển sang màn hình gọi món</span>
-                      </button>
+                      {allowOrders ? (
+                        <button
+                          type="button"
+                          onClick={() => goToPosForTable(selectedTable.id)}
+                          className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#C2572B] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#A5451E] cursor-pointer"
+                        >
+                          <ClipboardList className="h-4 w-4" aria-hidden="true" />
+                          <span>Chuyển sang màn hình gọi món</span>
+                        </button>
+                      ) : (
+                        <div className="rounded-lg border border-[#E6E2DC] bg-[#FAF9F7] px-3.5 py-2.5 text-xs text-[#5E5850] leading-relaxed">
+                          Lễ tân đã hoàn tất đón khách. Nhân viên phục vụ hoặc
+                          Thu ngân có thể mở màn hình gọi món cho bàn này.
+                        </div>
+                      )}
 
                       {selectedTableActiveOrder ? (
                         allowBilling && (
@@ -754,16 +905,18 @@ export function TablesPage() {
                           </button>
                         )
                       ) : (
-                        <button
-                          type="button"
-                          disabled={busyAction}
-                          onClick={() =>
-                            void handleReleaseEmptyTable(selectedTable)
-                          }
-                          className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-[#DCD7CE] bg-white px-4 text-sm font-medium text-[#5E5850] transition-colors hover:bg-[#F2EFEA] hover:text-[#1F1D1A] disabled:opacity-60 cursor-pointer"
-                        >
-                          <span>Trả bàn về Trống</span>
-                        </button>
+                        allowManageReservations && (
+                          <button
+                            type="button"
+                            disabled={busyAction}
+                            onClick={() =>
+                              void handleReleaseEmptyTable(selectedTable)
+                            }
+                            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-[#DCD7CE] bg-white px-4 text-sm font-medium text-[#5E5850] transition-colors hover:bg-[#F2EFEA] hover:text-[#1F1D1A] disabled:opacity-60 cursor-pointer"
+                          >
+                            <span>Trả bàn về Trống</span>
+                          </button>
+                        )
                       )}
                     </div>
                   </>
@@ -777,12 +930,20 @@ export function TablesPage() {
                       vụ khách vãng lai hoặc nhận đặt bàn trước.
                     </div>
 
-                    {!showReserveForm ? (
+                    {!allowManageReservations ? (
+                      <div className="rounded-lg border border-[#E6E2DC] bg-[#FAF9F7] px-3.5 py-2.5 text-xs text-[#5E5850]">
+                        Bàn đang trống. Lễ tân hoặc Quản lý sẽ tiếp nhận và xếp
+                        khách vào bàn.
+                      </div>
+                    ) : !showReserveForm && !showCheckInForm ? (
                       <div className="space-y-2.5">
                         <button
                           type="button"
                           disabled={busyAction}
-                          onClick={() => void handleCheckInTable(selectedTable)}
+                          onClick={() => {
+                            setShowCheckInForm(true);
+                            setCheckInError(null);
+                          }}
                           className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#C2572B] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#A5451E] disabled:opacity-60 cursor-pointer"
                         >
                           <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
@@ -803,6 +964,134 @@ export function TablesPage() {
                           <span>Tạo lịch đặt bàn trước</span>
                         </button>
                       </div>
+                    ) : showCheckInForm ? (
+                      <form
+                        onSubmit={(e) => void handleSubmitWalkInCheckIn(e)}
+                        className="space-y-3.5 rounded-lg border border-[#E6E2DC] bg-[#FAF9F7] p-4"
+                      >
+                        <div className="flex items-center justify-between">
+                          <h3 className="text-xs font-bold uppercase tracking-wide text-[#1F1D1A]">
+                            Nhận {selectedTable.tableName} (theo SĐT)
+                          </h3>
+                          <button
+                            type="button"
+                            onClick={() => setShowCheckInForm(false)}
+                            className="text-xs font-medium text-[#6E675E] hover:text-[#1F1D1A] cursor-pointer"
+                          >
+                            Hủy
+                          </button>
+                        </div>
+
+                        {checkInError && (
+                          <p
+                            role="alert"
+                            className="rounded-md border border-[#F3C5C0] bg-[#FEF3F2] px-3 py-2 text-xs text-[#B42318]"
+                          >
+                            {checkInError}
+                          </p>
+                        )}
+
+                        <div className="space-y-1">
+                          <label
+                            htmlFor="checkin-guest-phone"
+                            className="block text-xs font-medium text-[#4A453E]"
+                          >
+                            Số điện thoại khách hàng *
+                          </label>
+                          <div className="flex gap-2">
+                            <input
+                              id="checkin-guest-phone"
+                              type="tel"
+                              required
+                              value={checkInPhone}
+                              onChange={(e) => {
+                                setCheckInPhone(e.target.value);
+                                setCheckInFoundCustomer(null);
+                                setCheckInNotFound(false);
+                                setCheckInError(null);
+                              }}
+                              placeholder="0912345678"
+                              className="h-9 flex-1 rounded-lg border border-[#DCD7CE] bg-white px-3 text-sm font-mono text-[#1F1D1A] focus:border-[#C2572B] focus:outline-none focus:ring-2 focus:ring-[#C2572B]/20"
+                            />
+                            <button
+                              type="button"
+                              disabled={lookingUpPhone}
+                              onClick={() => void handleLookupCheckInPhone()}
+                              className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg border border-[#DCD7CE] bg-white px-3 text-xs font-semibold text-[#1F1D1A] hover:bg-[#F2EFEA] disabled:opacity-60 cursor-pointer"
+                            >
+                              {lookingUpPhone ? '...' : 'Tìm'}
+                            </button>
+                          </div>
+                        </div>
+
+                        {checkInFoundCustomer && (
+                          <div className="rounded-md border border-[#A7DFC0] bg-[#F3FBF6] px-3 py-2 text-xs text-[#166534] space-y-0.5">
+                            <p className="font-semibold">
+                              Khách quen: {checkInFoundCustomer.fullName} ({checkInFoundCustomer.code})
+                            </p>
+                            {checkInFoundCustomer.note && (
+                              <p className="text-[11px]">
+                                Ghi chú: {checkInFoundCustomer.note}
+                              </p>
+                            )}
+                          </div>
+                        )}
+
+                        {checkInNotFound && (
+                          <div className="space-y-2.5">
+                            <p className="text-[11px] font-medium text-[#92400E]">
+                              Chưa có hồ sơ cho SĐT này — nhập tên để tạo khách mới (mã tự tăng).
+                            </p>
+                            <div className="space-y-1">
+                              <label
+                                htmlFor="checkin-guest-name"
+                                className="block text-xs font-medium text-[#4A453E]"
+                              >
+                                Họ tên khách hàng *
+                              </label>
+                              <input
+                                id="checkin-guest-name"
+                                type="text"
+                                required
+                                value={checkInName}
+                                onChange={(e) => setCheckInName(e.target.value)}
+                                placeholder="Ví dụ: Nguyễn Minh Anh"
+                                className="h-9 w-full rounded-lg border border-[#DCD7CE] bg-white px-3 text-sm text-[#1F1D1A] focus:border-[#C2572B] focus:outline-none focus:ring-2 focus:ring-[#C2572B]/20"
+                              />
+                            </div>
+                            <div className="space-y-1">
+                              <label
+                                htmlFor="checkin-guest-note"
+                                className="block text-xs font-medium text-[#4A453E]"
+                              >
+                                Ghi chú (dị ứng, VIP...)
+                              </label>
+                              <input
+                                id="checkin-guest-note"
+                                type="text"
+                                value={checkInNote}
+                                onChange={(e) => setCheckInNote(e.target.value)}
+                                placeholder="Tùy chọn"
+                                className="h-9 w-full rounded-lg border border-[#DCD7CE] bg-white px-3 text-sm text-[#1F1D1A] focus:border-[#C2572B] focus:outline-none focus:ring-2 focus:ring-[#C2572B]/20"
+                              />
+                            </div>
+                          </div>
+                        )}
+
+                        <button
+                          type="submit"
+                          disabled={busyAction}
+                          className="inline-flex h-9 w-full items-center justify-center rounded-lg bg-[#C2572B] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#A5451E] disabled:opacity-60 cursor-pointer"
+                        >
+                          {busyAction
+                            ? 'Đang xử lý...'
+                            : checkInFoundCustomer
+                              ? 'Xác nhận nhận bàn'
+                              : checkInNotFound
+                                ? 'Đăng ký & Nhận bàn'
+                                : 'Kiểm tra SĐT & Nhận bàn'}
+                        </button>
+                      </form>
                     ) : (
                       <form
                         onSubmit={(e) => void handleCreateReservation(e)}
@@ -910,6 +1199,31 @@ export function TablesPage() {
                           Xác nhận đặt bàn
                         </button>
                       </form>
+                    )}
+                  </>
+                )}
+
+                {/* 4. BÀN ĐANG DỌN DẸP / BẢO TRÌ */}
+                {selectedTable.status === TableStatus.CLEANING && (
+                  <>
+                    <div className="rounded-lg border border-[#DCD7CE] bg-[#F7F6F4] p-4 text-xs text-[#4A453E] leading-relaxed">
+                      {selectedTable.tableName} hiện đang ở trạng thái dọn dẹp
+                      hoặc bảo trì. Nhấn nút bên dưới sau khi hoàn tất để mở lại
+                      bàn đón khách.
+                    </div>
+
+                    {allowManageReservations && (
+                      <button
+                        type="button"
+                        disabled={busyAction}
+                        onClick={() =>
+                          void handleReleaseEmptyTable(selectedTable)
+                        }
+                        className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#15803D] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#166534] disabled:opacity-60 cursor-pointer"
+                      >
+                        <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                        <span>Hoàn tất dọn dẹp (Chuyển về Trống)</span>
+                      </button>
                     )}
                   </>
                 )}

@@ -32,14 +32,24 @@ public interface HoaDonRepository extends JpaRepository<HoaDon, String> {
     Optional<HoaDon> findDetailByMaHD(@Param("maHD") String maHD);
 
     @Query(value = """
-        SELECT ba.KhuVuc AS khuVuc,
-               COUNT(hd.MaHD) AS soLuongHoaDon,
-               SUM(hd.TongTien) AS tongDoanhThu
-        FROM banan ba
-        JOIN datban db ON ba.MaBan = db.MaBan
-        JOIN bantronghoadon bthd ON db.MaDatBan = bthd.MaDatBan
-        JOIN hoadon hd ON bthd.MaHD = hd.MaHD
-        GROUP BY ba.KhuVuc
+        SELECT combined.khuVuc AS khuVuc,
+               COUNT(DISTINCT combined.maHD) AS soLuongHoaDon,
+               SUM(combined.tongTien) AS tongDoanhThu
+        FROM (
+            SELECT DISTINCT hd.MaHD AS maHD, ba.KhuVuc AS khuVuc, hd.TongTien AS tongTien
+            FROM banan ba
+            JOIN datban db ON ba.MaBan = db.MaBan
+            JOIN bantronghoadon bthd ON db.MaDatBan = bthd.MaDatBan
+            JOIN hoadon hd ON bthd.MaHD = hd.MaHD
+            JOIN thanhtoan tt ON hd.MaHD = tt.MaHD AND tt.TrangThai = 'Đã thanh toán'
+            UNION
+            SELECT DISTINCT hd.MaHD AS maHD, ba.KhuVuc AS khuVuc, hd.TongTien AS tongTien
+            FROM datmon dm
+            JOIN banan ba ON ba.MaBan = dm.MaBan
+            JOIN hoadon hd ON dm.MaHD = hd.MaHD
+            JOIN thanhtoan tt ON hd.MaHD = tt.MaHD AND tt.TrangThai = 'Đã thanh toán'
+        ) combined
+        GROUP BY combined.khuVuc
         ORDER BY tongDoanhThu DESC
     """, nativeQuery = true)
     List<AreaRevenueStatProjection> findRevenueStatsByArea();

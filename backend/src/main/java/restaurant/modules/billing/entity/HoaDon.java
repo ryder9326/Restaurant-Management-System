@@ -31,6 +31,10 @@ public class HoaDon {
     @Column(name = "TongTien", precision = 15, scale = 2)
     private BigDecimal tongTien;
 
+    @Column(name = "TienVAT", precision = 15, scale = 2)
+    @Builder.Default
+    private BigDecimal tienVat = BigDecimal.ZERO;
+
     @CreationTimestamp
     @Column(name = "ThoiGianTao", updatable = false)
     private LocalDateTime thoiGianTao;

@@ -106,6 +106,13 @@ public class NhanVienServiceImpl implements NhanVienService {
             );
         }
 
+        if (nhanVienRepository.countRelatedRecords(maNV) > 0) {
+            throw new BusinessConflictException(
+                    "Không thể xóa vĩnh viễn nhân viên '" + existing.getHoVaTen()
+                            + "' vì đang có dữ liệu ca làm, phục vụ hoặc tài sản liên kết."
+            );
+        }
+
         try {
             nhanVienRepository.delete(existing);
             nhanVienRepository.flush();

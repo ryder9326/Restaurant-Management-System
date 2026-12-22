@@ -41,6 +41,14 @@ function suggestNextEmployeeCode(employees: Employee[]): string {
   return `NV${String(maxNum + 1).padStart(2, '0')}`;
 }
 
+function getTodayIsoLocal(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
 function buildInitialState(
   editingEmployee: Employee | null,
   existingEmployees: Employee[]
@@ -55,7 +63,7 @@ function buildInitialState(
       email: editingEmployee.email,
       shift: editingEmployee.shift,
       baseSalaryVnd: editingEmployee.baseSalaryVnd,
-      hireDate: new Date().toISOString().slice(0, 10),
+      hireDate: editingEmployee.hireDate || getTodayIsoLocal(),
       status: editingEmployee.status,
     };
   }
@@ -69,7 +77,7 @@ function buildInitialState(
     email: '',
     shift: DEFAULT_SHIFTS[1],
     baseSalaryVnd: 9_000_000,
-    hireDate: '2026-11-20',
+    hireDate: getTodayIsoLocal(),
     status: EmployeeStatus.ACTIVE,
   };
 }

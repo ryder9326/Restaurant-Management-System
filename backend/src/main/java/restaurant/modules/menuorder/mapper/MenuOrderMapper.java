@@ -50,8 +50,9 @@ public class MenuOrderMapper {
         BigDecimal unitPrice = entity.getThucDon().getGiaBan();
         BigDecimal lineTotal = unitPrice.multiply(BigDecimal.valueOf(entity.getSoLuong()));
 
-        String maBan = null;
-        if (entity.getKhachHang() != null
+        String maBan = entity.getMaBan();
+        if (maBan == null
+                && entity.getKhachHang() != null
                 && entity.getKhachHang().getBanDangNgoi() != null
                 && !entity.getKhachHang().getBanDangNgoi().isEmpty()) {
             maBan = entity.getKhachHang().getBanDangNgoi().iterator().next().getMaBan();
@@ -68,6 +69,8 @@ public class MenuOrderMapper {
                 .trangThai(entity.getTrangThai())
                 .ghiChu(entity.getGhiChu())
                 .thanhTien(lineTotal)
+                .daThanhToan(Boolean.TRUE.equals(entity.getDaThanhToan()))
+                .maHD(entity.getMaHD())
                 .build();
     }
 }

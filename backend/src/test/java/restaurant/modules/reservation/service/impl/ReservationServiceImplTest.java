@@ -19,6 +19,7 @@ import restaurant.modules.reservation.entity.KhachHang;
 import restaurant.modules.reservation.enums.TrangThaiBan;
 import restaurant.modules.reservation.mapper.ReservationMapper;
 import restaurant.modules.reservation.repository.BanAnRepository;
+import restaurant.modules.reservation.repository.CustomerSequenceGenerator;
 import restaurant.modules.reservation.repository.DatBanRepository;
 import restaurant.modules.reservation.repository.KhachHangRepository;
 
@@ -43,6 +44,8 @@ class ReservationServiceImplTest {
     private BanAnRepository banAnRepository;
     @Mock
     private DatBanRepository datBanRepository;
+    @Mock
+    private CustomerSequenceGenerator customerSequenceGenerator;
     @Spy
     private ReservationMapper reservationMapper = new ReservationMapper();
 
@@ -192,6 +195,32 @@ class ReservationServiceImplTest {
 
         assertThat(ban.getTrangThaiSuDung()).isEqualTo(TrangThaiBan.TRONG);
         assertThat(kh.getBanDangNgoi()).doesNotContain(ban);
+    }
+
+    @Test
+    @DisplayName("Hủy phiếu đặt bàn chuyển trạng thái Đã hủy và giải phóng bàn nếu không còn lịch chờ khác")
+    void cancelReservation_marksCancelledAndFreesTable() {
+        BanAn ban = BanAn.builder()
+                .maBan("BAN03")
+                .sucChua(4)
+                .trangThaiSuDung(TrangThaiBan.DA_DAT_TRUOC)
+                .build();
+        DatBan booking = DatBan.builder()
+                .maDatBan("DB99")
+                .banAn(ban)
+                .trangThai("Đang chờ")
+                .build();
+
+        when(datBanRepository.findById("DB99")).thenReturn(Optional.of(booking));
+        when(datBanRepository.findByBanAn_MaBanAndTrangThai("BAN03", "Đang chờ"))
+                .thenReturn(List.of(booking));
+
+        reservationService.cancelReservation("DB99");
+
+        assertThat(booking.getTrangThai()).isEqualTo("Đã hủy");
+        assertThat(ban.getTrangThaiSuDung()).isEqualTo(TrangThaiBan.TRONG);
+        verify(datBanRepository).save(booking);
+        verify(banAnRepository).save(ban);
     }
 
     @Test

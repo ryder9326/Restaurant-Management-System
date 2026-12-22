@@ -47,6 +47,15 @@ public class MenuOrderController {
                 "Cập nhật thông tin món ăn thành công"));
     }
 
+    @PatchMapping("/menu/{maMon}/status")
+    public ResponseEntity<ApiResponse<ThucDonDTO>> updateMenuItemStatus(
+            @PathVariable String maMon,
+            @RequestParam String status) {
+        return ResponseEntity.ok(ApiResponse.success(
+                menuOrderService.updateMenuItemStatus(maMon, status),
+                "Cập nhật trạng thái món ăn thành công"));
+    }
+
     @GetMapping("/menu")
     public ResponseEntity<ApiResponse<PageResponse<ThucDonDTO>>> getAllMenuItems(
             @RequestParam(defaultValue = "0") int page,
@@ -82,6 +91,16 @@ public class MenuOrderController {
             @RequestParam TrangThaiDatMon status) {
         DatMonResponseDTO updated = menuOrderService.updateDishOrderStatus(maKH, maMon, thoiGianGoi, status);
         return ResponseEntity.ok(ApiResponse.success(updated, "Cập nhật trạng thái món ăn thành công"));
+    }
+
+    @PatchMapping("/orders/quantity")
+    public ResponseEntity<ApiResponse<DatMonResponseDTO>> updateDishOrderQuantity(
+            @RequestParam String maKH,
+            @RequestParam String maMon,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime thoiGianGoi,
+            @RequestParam Integer soLuong) {
+        DatMonResponseDTO updated = menuOrderService.updateDishOrderQuantity(maKH, maMon, thoiGianGoi, soLuong);
+        return ResponseEntity.ok(ApiResponse.success(updated, "Cập nhật số lượng món ăn thành công"));
     }
 
     @GetMapping("/orders/stats/by-date")

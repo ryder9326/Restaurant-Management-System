@@ -12,6 +12,7 @@ interface BackendGiamGiaDTO {
   giaTriUuDai: number;
   dieuKienApDung?: string | null;
   thoiHan: string;
+  soLuotDaDung?: number | null;
 }
 
 const idToCodeMap = new Map<number, string>();
@@ -42,7 +43,11 @@ function parseMinOrderFromCondition(condition?: string | null): number {
     /(?:hđ\s*từ|hóa\s*đơn\s*từ|đơn\s*từ|tối\s*thiểu)\s*([\d.,]+)\s*(triệu|tr|nghìn|ngàn|k|đ|vnd)?/i
   );
   if (match) {
-    const base = Number.parseFloat(match[1].replace(/\./g, '').replace(',', '.'));
+    const rawNum = match[1];
+    const normalized = /^\d{1,3}(\.\d{3})+$/.test(rawNum)
+      ? rawNum.replace(/\./g, '')
+      : rawNum.replace(',', '.');
+    const base = Number.parseFloat(normalized);
     if (Number.isNaN(base)) return 0;
     const unit = (match[2] || '').toLowerCase();
     if (unit === 'triệu' || unit === 'tr') return Math.round(base * 1_000_000);
@@ -84,7 +89,7 @@ function mapBackendToDiscountCode(dto: BackendGiamGiaDTO): DiscountCode {
     minOrderVnd,
     maxDiscountVnd: amount,
     usageLimit: 1000,
-    usedCount: 0,
+    usedCount: Math.max(0, Number(dto.soLuotDaDung) || 0),
     validFrom: '2025-01-01',
     validTo,
     status: expired ? DiscountStatus.EXPIRED : DiscountStatus.ACTIVE,
@@ -92,10 +97,10 @@ function mapBackendToDiscountCode(dto: BackendGiamGiaDTO): DiscountCode {
 }
 
 /**
- * GET /api/v1/billing/discounts/active
+ * GET /api/v1/billing/discounts (lấy toàn bộ mã giảm giá: đang áp dụng & đã hết hạn)
  */
 export async function getDiscountCodes(): Promise<ApiResponse<DiscountCode[]>> {
-  const res = await apiRequest<BackendGiamGiaDTO[]>('/billing/discounts/active', {
+  const res = await apiRequest<BackendGiamGiaDTO[]>('/billing/discounts', {
     method: 'GET',
   });
 

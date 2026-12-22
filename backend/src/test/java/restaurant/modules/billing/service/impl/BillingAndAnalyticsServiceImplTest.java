@@ -23,6 +23,7 @@ import restaurant.modules.billing.repository.HoaDonRepository;
 import restaurant.modules.billing.repository.MonAnTrongHoaDonRepository;
 import restaurant.modules.billing.repository.ThanhToanRepository;
 import restaurant.modules.menuorder.entity.ThucDon;
+import restaurant.modules.menuorder.repository.DatMonRepository;
 import restaurant.modules.menuorder.repository.ThucDonRepository;
 import restaurant.modules.reservation.entity.DatBan;
 import restaurant.modules.reservation.entity.KhachHang;
@@ -51,6 +52,8 @@ class BillingAndAnalyticsServiceImplTest {
     private ThanhToanRepository thanhToanRepository;
     @Mock
     private ThucDonRepository thucDonRepository;
+    @Mock
+    private DatMonRepository datMonRepository;
     @Mock
     private DatBanRepository datBanRepository;
     @Mock

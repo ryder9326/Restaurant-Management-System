@@ -12,7 +12,9 @@ import {
 } from 'lucide-react';
 import { DishImage } from '../components/common/DishImage';
 import { useRestaurant } from '../context/RestaurantContext';
+import { customerService } from '../services';
 import {
+  CustomerSummary,
   MenuCategory,
   MenuItem,
   MenuItemStatus,
@@ -21,6 +23,7 @@ import {
 } from '../types';
 import {
   canAccessBilling,
+  canManageReservations,
   formatVnd,
   MENU_CATEGORY_LABELS,
   TABLE_AREA_LABELS,
@@ -84,11 +87,23 @@ export function OrdersPage() {
   } = useRestaurant();
 
   const allowBilling = canAccessBilling(currentUser);
+  const allowManageReservations = canManageReservations(currentUser);
 
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [guestCount, setGuestCount] = useState<number>(2);
+  const [customers, setCustomers] = useState<CustomerSummary[]>([]);
+  const [selectedCustomerCode, setSelectedCustomerCode] = useState<string>('');
   const [ticketItems, setTicketItems] = useState<DraftTicketItem[]>([]);
+
+  useEffect(() => {
+    customerService
+      .getCustomerSummaries()
+      .then((res) => setCustomers(res.data))
+      .catch(() => {
+        // Fallback sang khách vãng lai mặc định nếu không tải được danh sách
+      });
+  }, []);
   const [orderNote, setOrderNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{
@@ -132,12 +147,16 @@ export function OrdersPage() {
     );
   }, [orders, activeTable]);
 
-  // Cập nhật số khách gợi ý khi đổi bàn
+  // Cập nhật số khách gợi ý và đồng bộ đúng khách hàng đang ngồi (ngoi) khi đổi bàn
   useEffect(() => {
     if (existingTableOrder) {
       setGuestCount(existingTableOrder.guestCount);
+      setSelectedCustomerCode(activeTable?.seatedCustomerCode ?? '');
     } else if (activeTable) {
       setGuestCount(Math.min(4, activeTable.capacity));
+      setSelectedCustomerCode(activeTable.seatedCustomerCode ?? '');
+    } else {
+      setSelectedCustomerCode('');
     }
   }, [activeTable, existingTableOrder]);
 
@@ -261,6 +280,8 @@ export function OrdersPage() {
         staffId: currentUser.id,
         staffName: currentUser.fullName,
         guestCount: Math.max(1, guestCount),
+        customerCode:
+          selectedCustomerCode || activeTable.seatedCustomerCode || undefined,
         note: orderNote.trim() || undefined,
         items: ticketItems.map((item) => ({
           menuItemId: item.menuItemId,
@@ -363,29 +384,73 @@ export function OrdersPage() {
                 1. Chọn bàn đang phục vụ ({occupiedTables.length} bàn)
               </h2>
               {activeTable && (
-                <div className="flex items-center gap-2 text-xs text-[#5E5850]">
-                  <label htmlFor="pos-guest-count" className="font-medium">
-                    Số khách:
-                  </label>
-                  <input
-                    id="pos-guest-count"
-                    type="number"
-                    min={1}
-                    max={activeTable.capacity}
-                    value={guestCount}
-                    onChange={(e) =>
-                      setGuestCount(
-                        Math.max(
-                          1,
-                          Math.min(
-                            activeTable.capacity,
-                            Number(e.target.value) || 1
+                <div className="flex flex-wrap items-center gap-3 text-xs text-[#5E5850]">
+                  {!existingTableOrder && (
+                    <div className="flex items-center gap-1.5">
+                      <label htmlFor="pos-customer-select" className="font-medium">
+                        Khách hàng *:
+                      </label>
+                      {activeTable.seatedCustomerCode ? (
+                        <span className="inline-flex h-8 items-center rounded-md border border-[#BBF7D0] bg-[#F0FDF4] px-2.5 text-xs font-semibold text-[#166534]">
+                          {activeTable.seatedCustomerName || activeTable.seatedCustomerCode}
+                          {activeTable.seatedCustomerPhone
+                            ? ` (${activeTable.seatedCustomerPhone})`
+                            : ''}
+                          {' '}
+                          [{activeTable.seatedCustomerCode}]
+                        </span>
+                      ) : (
+                        <>
+                          <select
+                            id="pos-customer-select"
+                            value={selectedCustomerCode}
+                            onChange={(e) => setSelectedCustomerCode(e.target.value)}
+                            className="h-8 max-w-[230px] rounded-md border border-[#DCD7CE] bg-[#FAF9F7] px-2 text-xs font-medium text-[#1F1D1A] focus:border-[#C2572B] focus:bg-white focus:outline-none"
+                          >
+                            <option value="">-- Chọn theo SĐT / Tên --</option>
+                            {customers.map((c) => (
+                              <option key={c.code} value={c.code}>
+                                {c.fullName} {c.phone ? `(${c.phone})` : ''} [{c.code}]
+                              </option>
+                            ))}
+                          </select>
+                          {allowManageReservations && (
+                            <button
+                              type="button"
+                              onClick={() => navigateTo('customers')}
+                              className="text-[11px] font-semibold text-[#C2572B] hover:underline cursor-pointer whitespace-nowrap"
+                            >
+                              + Khách mới
+                            </button>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  )}
+                  <div className="flex items-center gap-2">
+                    <label htmlFor="pos-guest-count" className="font-medium">
+                      Số khách:
+                    </label>
+                    <input
+                      id="pos-guest-count"
+                      type="number"
+                      min={1}
+                      max={activeTable.capacity}
+                      value={guestCount}
+                      onChange={(e) =>
+                        setGuestCount(
+                          Math.max(
+                            1,
+                            Math.min(
+                              activeTable.capacity,
+                              Number(e.target.value) || 1
+                            )
                           )
                         )
-                      )
-                    }
-                    className="h-8 w-16 rounded-md border border-[#DCD7CE] bg-[#FAF9F7] px-2 text-center text-xs font-semibold tabular-nums text-[#1F1D1A] focus:border-[#C2572B] focus:bg-white focus:outline-none"
-                  />
+                      }
+                      className="h-8 w-16 rounded-md border border-[#DCD7CE] bg-[#FAF9F7] px-2 text-center text-xs font-semibold tabular-nums text-[#1F1D1A] focus:border-[#C2572B] focus:bg-white focus:outline-none"
+                    />
+                  </div>
                 </div>
               )}
             </div>
@@ -802,7 +867,14 @@ export function OrdersPage() {
 
             <button
               type="button"
-              disabled={submitting || !activeTable || ticketItems.length === 0}
+              disabled={
+                submitting ||
+                !activeTable ||
+                ticketItems.length === 0 ||
+                (!existingTableOrder &&
+                  !selectedCustomerCode &&
+                  !activeTable?.seatedCustomerCode)
+              }
               onClick={() => void handleSubmitTicket()}
               className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#C2572B] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#A5451E] disabled:opacity-55 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C2572B]"
             >

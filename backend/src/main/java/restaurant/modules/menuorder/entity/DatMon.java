@@ -42,4 +42,14 @@ public class DatMon {
 
     @Column(name = "GhiChu", columnDefinition = "TEXT")
     private String ghiChu;
+
+    @Column(name = "MaBan", length = 20)
+    private String maBan;
+
+    @Column(name = "DaThanhToan", nullable = false)
+    @Builder.Default
+    private Boolean daThanhToan = false;
+
+    @Column(name = "MaHD", length = 20)
+    private String maHD;
 }

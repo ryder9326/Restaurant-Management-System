@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -43,14 +43,6 @@ export function KitchenPage() {
     type: 'success' | 'error';
     message: string;
   } | null>(null);
-
-  useEffect(() => {
-    const intervalId = window.setInterval(() => {
-      void refreshOrders();
-    }, 5000);
-
-    return () => window.clearInterval(intervalId);
-  }, [refreshOrders]);
 
   const menuMap = useMemo(() => {
     const map = new Map<number, MenuItem>();

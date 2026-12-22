@@ -1,6 +1,8 @@
 package restaurant.modules.billing.repository;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import restaurant.modules.billing.entity.GiamGia;
 
@@ -16,4 +18,9 @@ import java.util.List;
 public interface GiamGiaRepository extends JpaRepository<GiamGia, String> {
 
     List<GiamGia> findByThoiHanGreaterThanEqual(LocalDateTime currentDate);
+
+    @Query(value = """
+        SELECT COUNT(*) FROM magiamgiahoadon WHERE MaGiamGia = :code
+    """, nativeQuery = true)
+    long countUsageByCode(@Param("code") String code);
 }

@@ -20,6 +20,8 @@ public interface MenuOrderService {
 
     ThucDonDTO updateMenuItem(String maMon, ThucDonDTO dto);
 
+    ThucDonDTO updateMenuItemStatus(String maMon, String trangThaiMon);
+
     PageResponse<ThucDonDTO> getAllMenuItems(Pageable pageable);
 
     List<ThucDonDTO> searchMenuItemsByName(String keyword);
@@ -31,6 +33,13 @@ public interface MenuOrderService {
             String maMon,
             LocalDateTime thoiGianGoi,
             TrangThaiDatMon newStatus
+    );
+
+    DatMonResponseDTO updateDishOrderQuantity(
+            String maKH,
+            String maMon,
+            LocalDateTime thoiGianGoi,
+            Integer soLuong
     );
 
     List<DatMonResponseDTO> getAllDishOrders();

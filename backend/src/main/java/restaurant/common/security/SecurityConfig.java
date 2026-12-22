@@ -31,6 +31,7 @@ public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
+    private final JwtAccessDeniedHandler jwtAccessDeniedHandler;
     private final CorsConfigurationSource corsConfigurationSource;
 
     private static final String[] PUBLIC_ENDPOINTS = {
@@ -47,21 +48,41 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource))
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .exceptionHandling(exception -> exception.authenticationEntryPoint(jwtAuthenticationEntryPoint))
+                .exceptionHandling(exception -> exception
+                        .authenticationEntryPoint(jwtAuthenticationEntryPoint)
+                        .accessDeniedHandler(jwtAccessDeniedHandler)
+                )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
-                        .requestMatchers(HttpMethod.DELETE, "/menu-orders/menu/**").hasAnyRole("ADMIN", "MANAGER")
+                        // Nhân sự & quản trị hệ thống: chỉ ADMIN, MANAGER
                         .requestMatchers(HttpMethod.DELETE, "/hr/employees/**").hasAnyRole("ADMIN", "MANAGER")
                         .requestMatchers("/hr/**").hasAnyRole("ADMIN", "MANAGER")
-                        .requestMatchers(HttpMethod.GET, "/inventory/**").authenticated()
+                        // Kho nguyên liệu: chỉ ADMIN, MANAGER, INVENTORY_STAFF
                         .requestMatchers("/inventory/**").hasAnyRole("ADMIN", "MANAGER", "INVENTORY_STAFF")
+                        // Bàn ăn & Đặt bàn: tách rõ quyền đọc, giải phóng bàn sau thanh toán, tạo bàn mới và quản lý đặt bàn
                         .requestMatchers(HttpMethod.GET, "/reservations/tables/**").authenticated()
-                        .requestMatchers("/reservations/**").hasAnyRole("ADMIN", "MANAGER", "RECEPTIONIST", "WAITER", "CASHIER")
+                        .requestMatchers(HttpMethod.POST, "/reservations/tables/*/release").hasAnyRole("ADMIN", "MANAGER", "RECEPTIONIST", "CASHIER")
+                        .requestMatchers(HttpMethod.POST, "/reservations/tables/**").hasAnyRole("ADMIN", "MANAGER")
+                        .requestMatchers(HttpMethod.PATCH, "/reservations/tables/**").hasAnyRole("ADMIN", "MANAGER", "RECEPTIONIST", "CASHIER")
+                        .requestMatchers(HttpMethod.GET, "/reservations/bookings/**").hasAnyRole("ADMIN", "MANAGER", "RECEPTIONIST", "WAITER")
+                        .requestMatchers(HttpMethod.GET, "/reservations/customers/**").hasAnyRole("ADMIN", "MANAGER", "RECEPTIONIST", "WAITER")
+                        .requestMatchers("/reservations/bookings/**", "/reservations/seat", "/reservations/customers/**").hasAnyRole("ADMIN", "MANAGER", "RECEPTIONIST")
+                        .requestMatchers("/reservations/**").hasAnyRole("ADMIN", "MANAGER", "RECEPTIONIST")
+                        // Thực đơn & Gọi món: chỉ ADMIN/MANAGER thêm-sửa-xóa món; chỉ WAITER đặt/sửa đơn; CASHIER chỉ đọc để thu tiền
                         .requestMatchers(HttpMethod.GET, "/menu-orders/menu/**").authenticated()
-                        .requestMatchers(HttpMethod.GET, "/menu-orders/**").hasAnyRole("ADMIN", "MANAGER", "WAITER", "CASHIER", "INVENTORY_STAFF")
-                        .requestMatchers(HttpMethod.PATCH, "/menu-orders/orders/status").hasAnyRole("ADMIN", "MANAGER", "WAITER", "CASHIER", "INVENTORY_STAFF")
-                        .requestMatchers(HttpMethod.PUT, "/menu-orders/menu/**").hasAnyRole("ADMIN", "MANAGER", "INVENTORY_STAFF")
-                        .requestMatchers("/menu-orders/**").hasAnyRole("ADMIN", "MANAGER", "WAITER", "CASHIER")
+                        .requestMatchers(HttpMethod.PATCH, "/menu-orders/menu/*/status").hasAnyRole("ADMIN", "MANAGER", "INVENTORY_STAFF")
+                        .requestMatchers(HttpMethod.POST, "/menu-orders/menu/**").hasAnyRole("ADMIN", "MANAGER")
+                        .requestMatchers(HttpMethod.PUT, "/menu-orders/menu/**").hasAnyRole("ADMIN", "MANAGER")
+                        .requestMatchers(HttpMethod.DELETE, "/menu-orders/menu/**").hasAnyRole("ADMIN", "MANAGER")
+                        .requestMatchers(HttpMethod.GET, "/menu-orders/orders/**").hasAnyRole("ADMIN", "MANAGER", "WAITER", "CASHIER", "INVENTORY_STAFF")
+                        .requestMatchers(HttpMethod.PATCH, "/menu-orders/orders/status").hasAnyRole("ADMIN", "MANAGER", "WAITER", "INVENTORY_STAFF")
+                        .requestMatchers(HttpMethod.PATCH, "/menu-orders/orders/quantity").hasAnyRole("ADMIN", "MANAGER", "WAITER")
+                        .requestMatchers(HttpMethod.POST, "/menu-orders/orders/**").hasAnyRole("ADMIN", "MANAGER", "WAITER")
+                        .requestMatchers("/menu-orders/**").hasAnyRole("ADMIN", "MANAGER")
+                        // Hóa đơn, Mã giảm giá & Báo cáo doanh thu: chỉ MANAGER xem analytics và tạo/xóa voucher
+                        .requestMatchers("/billing/analytics/**").hasAnyRole("ADMIN", "MANAGER")
+                        .requestMatchers(HttpMethod.GET, "/billing/discounts/**").hasAnyRole("ADMIN", "MANAGER", "CASHIER")
+                        .requestMatchers("/billing/discounts/**").hasAnyRole("ADMIN", "MANAGER")
                         .requestMatchers("/billing/**").hasAnyRole("ADMIN", "MANAGER", "CASHIER")
                         .anyRequest().authenticated()
                 )

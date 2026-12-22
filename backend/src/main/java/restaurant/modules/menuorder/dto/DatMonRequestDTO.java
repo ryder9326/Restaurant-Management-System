@@ -29,4 +29,13 @@ public class DatMonRequestDTO {
     private Integer soLuong;
 
     private String ghiChu;
+
+    private String maBan;
+
+    public DatMonRequestDTO(String maKH, String maMon, Integer soLuong, String ghiChu) {
+        this.maKH = maKH;
+        this.maMon = maMon;
+        this.soLuong = soLuong;
+        this.ghiChu = ghiChu;
+    }
 }

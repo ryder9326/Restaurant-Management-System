@@ -1,5 +1,6 @@
 export { DashboardPage } from './DashboardPage';
 export { TablesPage } from './TablesPage';
+export { CustomersPage } from './CustomersPage';
 export { OrdersPage } from './OrdersPage';
 export { KitchenPage } from './KitchenPage';
 export { MenuPage } from './MenuPage';

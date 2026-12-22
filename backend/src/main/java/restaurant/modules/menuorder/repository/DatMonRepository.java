@@ -20,6 +20,19 @@ import java.util.List;
 @Repository
 public interface DatMonRepository extends JpaRepository<DatMon, DatMonId> {
 
+    boolean existsByThucDon_MaMon(String maMon);
+
+    List<DatMon> findByKhachHang_MaKHAndDaThanhToanFalseAndTrangThaiNot(
+            String maKH,
+            restaurant.modules.menuorder.enums.TrangThaiDatMon excludedStatus
+    );
+
+    List<DatMon> findByKhachHang_MaKHAndMaBanAndDaThanhToanFalseAndTrangThaiNot(
+            String maKH,
+            String maBan,
+            restaurant.modules.menuorder.enums.TrangThaiDatMon excludedStatus
+    );
+
     @Query(value = """
         SELECT dm.MaMon AS maMon,
                td.TenMon AS tenMon,

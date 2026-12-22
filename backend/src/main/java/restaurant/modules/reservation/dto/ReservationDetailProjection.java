@@ -9,6 +9,9 @@ import java.time.LocalDateTime;
  */
 public interface ReservationDetailProjection {
     String getMaDatBan();
+    String getMaBan();
+    String getMaKH();
+    Integer getSoLuongKhach();
     String getHoVaTen();
     String getSdt();
     String getKhuVuc();

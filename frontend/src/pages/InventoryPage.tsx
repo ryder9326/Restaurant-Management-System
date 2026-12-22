@@ -748,8 +748,8 @@ export function InventoryPage() {
             </label>
             <input
               type="number"
-              min="0.1"
-              step="0.5"
+              min="0.01"
+              step="any"
               value={importQty}
               onChange={(e) => setImportQty(e.target.value)}
               className={`${inputClass} tabular-nums`}

@@ -37,15 +37,21 @@ INSERT INTO `khachhang` VALUES
 ('KH05','Hoàng Yến Chibi','0945678901','Ăn ít cay'),
 ('KH06','Vũ Đình Liên','0956789012','Hay đặt phòng VIP tiếp khách'),
 ('KH07','Đặng Thu Thảo','0967890123','Thích đồ uống ít đường'),
-('KH08','Bùi Anh Tuấn','0978901234','Khách vãng lai');
+('KH08','Bùi Anh Tuấn','0978901234','Khách quen');
+
+-- Bảng AUTO_INCREMENT cấp mã khách hàng (KH09, KH10...) đồng bộ giữa nhiều máy
+CREATE TABLE IF NOT EXISTS `khachhang_seq` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci AUTO_INCREMENT=9;
 
 -- 5. Dữ liệu Bàn ăn
 INSERT INTO `banan` VALUES
-('BAN01','Tầng 1',2,'Đang sử dụng'),('BAN02','Tầng 1',4,'Đang sử dụng'),
-('BAN03','Tầng 1',4,'Trống'),('BAN04','Tầng 2',6,'Đang sử dụng'),
+('BAN01','Tầng 1',2,'Trống'),('BAN02','Tầng 1',4,'Trống'),
+('BAN03','Tầng 1',4,'Trống'),('BAN04','Tầng 2',6,'Trống'),
 ('BAN05','Tầng 2',8,'Đang sử dụng'),('BAN06','Tầng 2',4,'Đã đặt'),
-('BAN07','Phòng VIP',10,'Đang sử dụng'),('BAN08','Phòng VIP',12,'Trống'),
-('BAN09','Sân vườn',4,'Đang sử dụng'),('BAN10','Sân vườn',6,'Đã đặt');
+('BAN07','Phòng VIP',10,'Trống'),('BAN08','Phòng VIP',12,'Trống'),
+('BAN09','Sân vườn',4,'Trống'),('BAN10','Sân vườn',6,'Đã đặt');
 
 -- 6. Dữ liệu Thực đơn
 INSERT INTO `thucdon` (`MaMon`, `TenMon`, `MoTa`, `GiaBan`, `TrangThaiMon`) VALUES
@@ -128,10 +134,9 @@ INSERT INTO `dontiep` VALUES
 ('NV09','KH01'),('NV09','KH02'),('NV09','KH03'),('NV09','KH04'),
 ('NV01','KH05'),('NV02','KH06'),('NV09','KH07'),('NV09','KH08');
 
--- 15. Dữ liệu Ngồi
+-- 15. Dữ liệu Ngồi (chỉ giữ bàn đang phục vụ chưa thanh toán)
 INSERT INTO `ngoi` VALUES
-('KH01','BAN01'),('KH02','BAN02'),('KH03','BAN04'),
-('KH05','BAN05'),('KH06','BAN07'),('KH04','BAN09');
+('KH05','BAN05');
 
 -- 16. Dữ liệu Phục vụ
 INSERT INTO `phucvu` VALUES
