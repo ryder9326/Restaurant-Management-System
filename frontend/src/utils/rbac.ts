@@ -1,5 +1,5 @@
 import { NavItemConfig, PageKey, User, UserRole } from '../types';
-import { canAccessBilling } from './permissions';
+import { canAccessBilling, canAccessOrders } from './permissions';
 
 export const NAVIGATION_ITEMS: NavItemConfig[] = [
   {
@@ -88,6 +88,9 @@ export function canAccessPage(role: UserRole, pageKey: PageKey): boolean {
 export function canUserAccessPage(user: User, pageKey: PageKey): boolean {
   if (BILLING_PAGES.has(pageKey)) {
     return canAccessBilling(user);
+  }
+  if (pageKey === 'orders') {
+    return canAccessOrders(user);
   }
   return canAccessPage(user.role, pageKey);
 }

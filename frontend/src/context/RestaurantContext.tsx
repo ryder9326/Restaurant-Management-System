@@ -30,7 +30,7 @@ import {
   UpdateTableDetailsRequest,
   User,
 } from '../types';
-import { canAccessBilling, DiscountValidationResult } from '../utils';
+import { canAccessBilling, canAccessOrders, DiscountValidationResult } from '../utils';
 
 interface RestaurantContextValue {
   currentUser: User;
@@ -120,6 +120,7 @@ export function RestaurantProvider({
   >(null);
 
   const allowBilling = canAccessBilling(currentUser);
+  const allowOrders = canAccessOrders(currentUser);
 
   const refreshAll = useCallback(
     async (options?: { silent?: boolean }) => {
@@ -144,7 +145,9 @@ export function RestaurantProvider({
           await Promise.allSettled([
             tableService.getTables(),
             menuService.getMenuItems(),
-            orderService.getOrders(),
+            allowOrders
+              ? orderService.getOrders()
+              : emptyRes<Order[]>([]),
             allowBilling
               ? invoiceService.getInvoices()
               : emptyRes<Invoice[]>([]),
@@ -196,7 +199,7 @@ export function RestaurantProvider({
         setLoading(false);
       }
     },
-    [allowBilling]
+    [allowBilling, allowOrders]
   );
 
   const refreshOrders = useCallback(async () => {
