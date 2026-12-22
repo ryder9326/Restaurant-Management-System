@@ -54,6 +54,11 @@ import {
 
 type ChartStyle = 'bar' | 'line';
 
+const now = new Date();
+const REPORT_REFERENCE_TODAY = `${now.getFullYear()}-${String(
+  now.getMonth() + 1
+).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
 const DATE_PRESETS: { value: RevenueDatePreset; label: string }[] = [
   { value: 'TODAY', label: 'Hôm nay' },
   { value: 'LAST_7_DAYS', label: '7 ngày qua' },

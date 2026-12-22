@@ -1,36 +1,25 @@
 # Java & Maven (Backend)
-backend/target/
-.idea/
-*.iml
-# Maven
 **/target/
+out/
 
-# IntelliJ IDEA
+# IDE
 .idea/
 *.iml
-out/
+.vscode/
+
+# Node.js / Frontend
+node_modules/
+frontend/dist/
+frontend/build/
+frontend/.aistudio/
 
 # Environment and secrets
 **/application-local.properties
 .env
+*.local
 !.env.example
 !frontend/.env.example
 
 # OS
 .DS_Store
 Thumbs.db
-# Node.js (Frontend)
-frontend/node_modules/
-frontend/dist/
-frontend/build/
-
-# Environment & OS
-.env
-*.local
-.vscode/
-.DS_Store
-
-# Frontend
-node_modules/
-frontend/dist/
-frontend/.env.local

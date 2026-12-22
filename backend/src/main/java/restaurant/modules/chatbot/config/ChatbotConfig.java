@@ -9,19 +9,19 @@ import org.springframework.web.client.RestClient;
 import java.time.Duration;
 
 @Configuration
-public class GeminiConfig {
+public class ChatbotConfig {
 
     @Bean
-    public RestClient geminiRestClient(RestClient.Builder builder) {
+    public RestClient groqRestClient(RestClient.Builder builder) {
 
         SimpleClientHttpRequestFactory requestFactory =
                 new SimpleClientHttpRequestFactory();
 
-        requestFactory.setConnectTimeout(Duration.ofSeconds(10));
-        requestFactory.setReadTimeout(Duration.ofSeconds(90));
+        requestFactory.setConnectTimeout(Duration.ofSeconds(15));
+        requestFactory.setReadTimeout(Duration.ofSeconds(120));
 
         return builder
-                .baseUrl("https://generativelanguage.googleapis.com")
+                .baseUrl("https://api.groq.com/openai")
                 .requestFactory(requestFactory)
                 .build();
     }

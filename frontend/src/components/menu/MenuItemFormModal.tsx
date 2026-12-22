@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { AlertCircle, Loader2 } from 'lucide-react';
-import { DISH_IMAGE_OPTIONS } from '../../mocks';
+import { DISH_IMAGE_OPTIONS } from '../../utils/assets';
 import { inventoryService } from '../../services';
 import {
   Ingredient,

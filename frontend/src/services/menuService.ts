@@ -1,4 +1,4 @@
-import { DISH_IMAGES } from '../mocks';
+import { DISH_IMAGES } from '../utils/assets';
 import {
   ApiResponse,
   MenuCategory,

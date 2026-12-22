@@ -1,6 +1,6 @@
 # Frontend - Restaurant Management System (Bếp Việt)
 
-Ứng dụng giao diện quản lý nhà hàng viết bằng **React 19**, **TypeScript**, **Vite** và **Tailwind CSS v4**.
+Ứng dụng giao diện quản lý nhà hàng viết bằng **React 19**, **TypeScript**, **Vite 8** và **Tailwind CSS v4**.
 
 ## Chạy độc lập
 
@@ -17,13 +17,11 @@ npm run dev
 # Kiểm tra kiểu TypeScript
 npm run lint
 
-# Chạy toàn bộ unit & workflow tests
-npx tsx --test src/utils/*.test.ts src/services/services.test.ts
-
 # Build bản production
 npm run build
 ```
 
-## Ghi chú
-- Biến `VITE_API_BASE_URL` trong `.env.local` (mặc định `http://localhost:8080/api/v1`) dùng cho bước tích hợp REST API với Spring Boot Backend.
-- Hiện tại các module trong `src/services/*` đang chạy mock service trong bộ nhớ (`src/mocks/*`) để vận hành đầy đủ 8 màn hình nghiệp vụ và 3 vai trò demo (`quanly`, `nhanvien`, `bep` / mật khẩu `123456`).
+## Cấu hình & Tính năng chính
+- Biến môi trường `VITE_API_BASE_URL` trong `.env.local` (mặc định `http://localhost:8080/api/v1`) dùng để kết nối trực tiếp với Spring Boot Backend REST API.
+- Bao gồm **10 màn hình nghiệp vụ**: Dashboard doanh thu (xuất CSV/PDF A4), Sơ đồ bàn & Đặt bàn, Gọi món POS, Điều phối bếp KDS, Thực đơn, Kho nguyên liệu, Hóa đơn & Thanh toán (VietQR / In nhiệt K80), Mã giảm giá, Nhân viên, Thùng rác, cùng **ChatbotWidget** trợ lý AI.
+- Hỗ trợ đồng bộ dữ liệu tự động giữa nhiều thiết bị (`RestaurantContext`) và phân quyền giao diện theo 5 vai trò (`ROLE_MANAGER`, `ROLE_WAITER`, `ROLE_RECEPTIONIST`, `ROLE_CASHIER`, `ROLE_INVENTORY_STAFF`).

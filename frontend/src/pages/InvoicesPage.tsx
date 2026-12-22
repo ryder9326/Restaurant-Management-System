@@ -18,9 +18,11 @@ import {
   ReceiptSnapshot,
   ThermalReceiptModal,
 } from '../components/invoices/ThermalReceiptModal';
+import { PaidInvoicesSection } from '../components/invoices/PaidInvoicesSection';
 import { VietQrBox } from '../components/invoices/VietQrBox';
 import { useRestaurant } from '../context/RestaurantContext';
 import {
+  Invoice,
   Order,
   OrderItemStatus,
   OrderStatus,
@@ -136,6 +138,11 @@ export function InvoicesPage() {
   // Modal hóa đơn khổ nhiệt K80 sau khi hoàn tất
   const [receiptSnapshot, setReceiptSnapshot] =
     useState<ReceiptSnapshot | null>(null);
+  
+  // Tab chuyển giữa Bàn chờ thanh toán và Lịch sử hóa đơn đã thanh toán
+  const [activeTab, setActiveTab] = useState<'UNPAID' | 'HISTORY'>('UNPAID');
+  const [selectedHistoryInvoice, setSelectedHistoryInvoice] =
+    useState<Invoice | null>(null);
 
   // Reset trạng thái giảm giá / thanh toán khi chuyển sang bàn khác
   useEffect(() => {
@@ -416,15 +423,57 @@ export function InvoicesPage() {
 
   return (
     <div className="space-y-6">
-      {/* Tiêu đề trang */}
-      <div className="space-y-1">
-        <h1 className="font-display text-2xl sm:text-[26px] font-bold tracking-tight text-[#1F1D1A]">
-          Thanh toán hóa đơn
-        </h1>
-        <p className="text-sm text-[#5E5850]">
-          Kiểm tra chi tiết món gọi theo từng bàn, cập nhật món chưa nấu, áp
-          dụng mã khuyến mãi và xuất hóa đơn in nhiệt K80.
-        </p>
+      {/* Tiêu đề trang & thanh chuyển tab */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-1">
+          <h1 className="font-display text-2xl sm:text-[26px] font-bold tracking-tight text-[#1F1D1A]">
+            Thanh toán hóa đơn
+          </h1>
+          <p className="text-sm text-[#5E5850]">
+            Kiểm tra chi tiết món gọi theo từng bàn, cập nhật món chưa nấu, áp
+            dụng mã khuyến mãi và tra cứu lịch sử hóa đơn đã thanh toán.
+          </p>
+        </div>
+
+        <div
+          role="tablist"
+          aria-label="Chế độ xem hóa đơn"
+          className="inline-flex rounded-xl border border-[#E6E2DC] bg-[#FAF9F7] p-1"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'UNPAID'}
+            onClick={() => setActiveTab('UNPAID')}
+            className={`inline-flex h-9 items-center gap-2 rounded-lg px-3.5 text-xs font-semibold transition-colors cursor-pointer ${
+              activeTab === 'UNPAID'
+                ? 'bg-white text-[#9A3D18] shadow-xs'
+                : 'text-[#5E5850] hover:text-[#1F1D1A]'
+            }`}
+          >
+            <span>Chờ thanh toán</span>
+            <span className="rounded-full bg-[#FDF5F1] px-2 py-0.5 text-[11px] tabular-nums text-[#9A3D18]">
+              {unpaidOrders.length}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'HISTORY'}
+            onClick={() => setActiveTab('HISTORY')}
+            className={`inline-flex h-9 items-center gap-2 rounded-lg px-3.5 text-xs font-semibold transition-colors cursor-pointer ${
+              activeTab === 'HISTORY'
+                ? 'bg-white text-[#9A3D18] shadow-xs'
+                : 'text-[#5E5850] hover:text-[#1F1D1A]'
+            }`}
+          >
+            <span>Lịch sử đã thanh toán</span>
+            <span className="rounded-full bg-[#ECFDF3] px-2 py-0.5 text-[11px] tabular-nums text-[#15803D]">
+              {invoices.length}
+            </span>
+          </button>
+        </div>
       </div>
 
       {pageFeedback && (
@@ -453,8 +502,16 @@ export function InvoicesPage() {
           </button>
         </div>
       )}
-
-      {/* Bố cục 2 cột: Danh sách bàn chờ thanh toán (4/12) + Chi tiết thanh toán (8/12) */}
+      {activeTab === 'HISTORY' ? (
+        <PaidInvoicesSection
+          invoices={invoices}
+          loading={loading}
+          externalSelectedInvoice={selectedHistoryInvoice}
+          onClearExternalSelected={() => setSelectedHistoryInvoice(null)}
+          onReprintReceipt={(snapshot) => setReceiptSnapshot(snapshot)}
+        />
+      ) : (
+      /* Bố cục 2 cột: Danh sách bàn chờ thanh toán (4/12) + Chi tiết thanh toán (8/12) */
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         {/* CỘT TRÁI: Danh sách các bàn có đơn hàng chờ thanh toán */}
         <section
@@ -542,37 +599,51 @@ export function InvoicesPage() {
             )}
           </div>
 
-          {/* Lịch sử hóa đơn đã thanh toán gần đây */}
-          {invoices.length > 0 && (
-            <div className="border-t border-[#E6E2DC] bg-[#FAF9F7] px-4 py-3.5 space-y-2.5">
-              <p className="text-xs font-bold uppercase tracking-wide text-[#6E675E]">
-                Hóa đơn đã thanh toán gần đây ({invoices.length})
-              </p>
-              <div className="space-y-2 max-h-44 overflow-y-auto">
-                {invoices.slice(0, 4).map((inv) => (
-                  <div
-                    key={inv.id}
-                    className="flex items-center justify-between gap-2 text-xs"
-                  >
-                    <div className="min-w-0">
-                      <p className="font-mono font-semibold text-[#1F1D1A] truncate">
-                        {inv.invoiceCode} · {inv.tableName}
-                      </p>
-                      <p className="text-[11px] text-[#6E675E]">
-                        {inv.paymentMethod
-                          ? PAYMENT_METHOD_LABELS[inv.paymentMethod]
-                          : 'Đã thanh toán'}
-                      </p>
-                    </div>
-                    <span className="font-semibold text-[#15803D] tabular-nums whitespace-nowrap">
-                      {formatVnd(inv.totalAmountVnd)}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </section>
+        {/* Lịch sử hóa đơn đã thanh toán gần đây */}
+       {invoices.length > 0 && (
+         <div className="border-t border-[#E6E2DC] bg-[#FAF9F7] px-4 py-3.5 space-y-2.5">
+           <div className="flex items-center justify-between gap-2">
+             <p className="text-xs font-bold uppercase tracking-wide text-[#6E675E]">
+               Đã thanh toán gần đây ({invoices.length})
+             </p>
+             <button
+               type="button"
+               onClick={() => setActiveTab('HISTORY')}
+               className="text-[11px] font-semibold text-[#C2572B] hover:underline cursor-pointer"
+             >
+               Xem tất cả
+             </button>
+           </div>
+           <div className="space-y-1.5 max-h-44 overflow-y-auto">
+             {invoices.slice(0, 4).map((inv) => (
+               <button
+                 key={inv.id}
+                 type="button"
+                 onClick={() => {
+                   setSelectedHistoryInvoice(inv);
+                   setActiveTab('HISTORY');
+                 }}
+                 className="w-full flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-xs hover:bg-white transition-colors cursor-pointer"
+               >
+                 <div className="min-w-0">
+                   <p className="font-mono font-semibold text-[#1F1D1A] truncate">
+                     {inv.invoiceCode} · {inv.tableName}
+                   </p>
+                   <p className="text-[11px] text-[#6E675E]">
+                     {inv.paymentMethod
+                       ? PAYMENT_METHOD_LABELS[inv.paymentMethod]
+                       : 'Đã thanh toán'}
+                   </p>
+                 </div>
+                 <span className="font-semibold text-[#15803D] tabular-nums whitespace-nowrap">
+                   {formatVnd(inv.totalAmountVnd)}
+                 </span>
+               </button>
+             ))}
+           </div>
+         </div>
+       )}
+       </section>
 
         {/* CỘT PHẢI: Chi tiết đơn hàng, chỉnh sửa món chưa nấu, mã giảm giá & thanh toán */}
         <div className="xl:col-span-8 space-y-5">
@@ -1156,7 +1227,7 @@ export function InvoicesPage() {
           )}
         </div>
       </div>
-
+        )}
       {/* Modal Hóa đơn khổ giấy in nhiệt K80 */}
       <ThermalReceiptModal
         snapshot={receiptSnapshot}
