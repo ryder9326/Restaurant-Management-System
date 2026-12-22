@@ -1,4 +1,3 @@
-
 package restaurant.modules.chatbot.exception;
 
 import org.springframework.http.HttpStatusCode;
